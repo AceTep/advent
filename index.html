@@ -273,6 +273,19 @@ ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 70
 
 .note { font-size: .92rem; color: var(--ink-soft); }
 
+/* Srećka s fotkom */
+.scratch { position: relative; display: grid; gap: 14px; }
+.polaroid {
+  background: #fff; padding: 12px 12px 6px; border-radius: 4px; transform: rotate(-1.5deg);
+  box-shadow: 0 10px 24px rgba(40,30,60,.22); justify-self: center; width: min(100%, 380px);
+}
+.polaroid .ph { position: relative; aspect-ratio: 1; overflow: hidden; background: #ddd; }
+.polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.polaroid canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.polaroid .cap { font-family: var(--hand); font-size: 1.5rem; color: #2c2540; text-align: center; padding: 6px 0 2px; }
+.conf { position: absolute; top: 10%; width: 8px; height: 12px; border-radius: 2px; z-index: 5; pointer-events: none; animation: conf 1.5s ease-in forwards; }
+@keyframes conf { from { transform: translate(0, 0) rotate(0); opacity: 1 } to { transform: translate(var(--dx), 340px) rotate(540deg); opacity: 0 } }
+
 /* Kviz */
 .quiz { display: grid; gap: 16px; }
 .q { display: grid; gap: 8px; }
@@ -358,10 +371,10 @@ const DAYS = [
     { p: "A sad prvi poklon:" },
     { kupon: ["Neograničeni zagrljaji", "Vrijedi cijeli prosinac (i siječanj, i ostatak života). Bez ograničenja i bez čekanja u redu."] },
   ]},
-  { icon: "🧤", title: "Hladno ti je?", blocks: [
-    { p: "Zima je stigla, a hladne ruke nisu zabavne. Zato danas dobivaš rukavice koje ne treba prati ni tražiti po torbi." },
-    { kupon: ["Moje ruke su tvoje rukavice", "Kad god ti je hladno, ruke ti idu u moje džepove ili u moje ruke. Vrijedi cijelu zimu, bez ograničenja."] },
-    { hand: "Uključen je i besplatan topli zagrljaj." },
+  { icon: "📸", title: "Srećka!", blocks: [
+    { p: "Danas imaš srećku. Ostruži prstom i vidi što si dobila." },
+    { scratch: { img: "foto-dan2.jpg", caption: "Ti, ja i Fužine 💚",
+      kupon: ["Izlet za novu sliku", "Ti biraš mjesto, ja spremam sendviče i termosicu. Vraćamo se s novom zajedničkom fotkom."] } },
   ]},
   { icon: "💆‍♀️", title: "Za umorna leđa", blocks: [
     { kupon: ["Masaža od 30 minuta", "Leđa, ramena ili stopala, ti biraš. Mjerimo na mobitelu, bez varanja."] },
@@ -734,6 +747,11 @@ function openDay(d) {
     if (b.quiz) html += `<div class="quiz" id="quiz"></div>`;
     if (b.cards) html += `<div class="picks" id="picks"></div><div class="result" id="picksResult"></div>`;
   }
+  const sc = day.blocks.find(b => b.scratch);
+  if (sc) html += `<div class="scratch" id="scratch">
+      <div class="polaroid"><div class="ph"><img src="${esc(sc.scratch.img)}" alt="Ti i ja kod jezera"><canvas id="scr" aria-label="Srećka, ostruži prstom"></canvas></div>
+      <div class="cap">${esc(sc.scratch.caption)}</div></div>
+      <div id="scrPrize" hidden>${kuponHtml(sc.scratch.kupon, d)}</div></div>`;
   html += `<p class="note">♪ Danas svira: ${esc(TUNES[d - 1][0])}</p>`;
   card.innerHTML = html;
   card.scrollTop = 0;
@@ -741,6 +759,62 @@ function openDay(d) {
   if (day.blocks.some(b => b.quiz)) renderQuiz(d);
   const cb = day.blocks.find(b => b.cards); if (cb) renderCards(cb.cards, d);
   if (!dlg.open) dlg.showModal();
+  if (sc) requestAnimationFrame(() => initScratch(d));
+}
+
+/* Srećka: srebrni sloj koji se struže prstom */
+function initScratch(d) {
+  const key = "advent-scratched-" + d;
+  const cv = document.getElementById("scr"), prize = document.getElementById("scrPrize");
+  if (!cv) return;
+  const done = () => { cv.remove(); prize.hidden = false; };
+  if (store.get(key, false)) { done(); return; }
+  const W = cv.offsetWidth, H = cv.offsetHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext("2d"); x.scale(dpr, dpr);
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#b9b9c4"); g.addColorStop(.45, "#eeeef4"); g.addColorStop(.55, "#d4d4de"); g.addColorStop(1, "#a6a6b3");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.55)";
+  for (let i = 0; i < 40; i++) { x.font = `${10 + Math.random() * 14}px serif`; x.fillText("❄", Math.random() * W, Math.random() * H); }
+  x.fillStyle = "#6b3f8f"; x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = '700 30px "Caveat", cursive'; x.fillText("Ostruži me!", W / 2, H / 2 - 10);
+  x.font = '500 14px "Figtree", sans-serif'; x.fillText("prstom po ekranu", W / 2, H / 2 + 20);
+  x.globalCompositeOperation = "destination-out";
+  let down = false, last = null, moves = 0, finished = false;
+  const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+  function scratch(p) {
+    x.lineWidth = 44; x.lineCap = "round";
+    x.beginPath(); x.moveTo(...(last || p)); x.lineTo(...p); x.stroke();
+    x.beginPath(); x.arc(p[0], p[1], 22, 0, 7); x.fill();
+    last = p;
+    if (++moves % 8 === 0) check();
+  }
+  function check() {
+    const data = x.getImageData(0, 0, cv.width, cv.height).data;
+    let clear = 0, n = 0;
+    for (let i = 3; i < data.length; i += 4 * 40) { n++; if (data[i] < 20) clear++; }
+    if (!finished && clear / n > 0.5) {
+      finished = true; store.set(key, true);
+      cv.style.transition = "opacity .6s"; cv.style.opacity = "0";
+      playTune(d); confetti(document.getElementById("scratch"));
+      setTimeout(() => { done(); document.getElementById("scrPrize").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 600);
+    }
+  }
+  cv.addEventListener("pointerdown", e => { down = true; last = null; cv.setPointerCapture(e.pointerId); scratch(pos(e)); });
+  cv.addEventListener("pointermove", e => { if (down) scratch(pos(e)); });
+  cv.addEventListener("pointerup", () => { down = false; last = null; check(); });
+  cv.addEventListener("pointercancel", () => { down = false; last = null; });
+}
+function confetti(box) {
+  if (reduceMotion || !box) return;
+  const cols = ["#e23d55", "#7fd1a0", "#c9a8ea", "#ffe08a", "#9cc8ff"];
+  for (let i = 0; i < 36; i++) {
+    const s = document.createElement("span"); s.className = "conf";
+    s.style.left = Math.random() * 100 + "%"; s.style.background = cols[i % cols.length];
+    s.style.animationDelay = Math.random() * .3 + "s"; s.style.setProperty("--dx", (Math.random() * 80 - 40) + "px");
+    box.appendChild(s); setTimeout(() => s.remove(), 1800);
+  }
 }
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 // kad zatvori karticu, vrata se vrate u odškrinuti položaj
