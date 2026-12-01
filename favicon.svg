@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#2f6b4a"/>
+    <line x1="32" y1="8" x2="32" y2="64" stroke="#1f4a33" stroke-width="1.5"/>
+    <circle cx="32" cy="35" r="15" fill="none" stroke="#3f9a63" stroke-width="9"/>
+    <circle cx="32" cy="35" r="15" fill="none" stroke="#2a7046" stroke-width="9" stroke-dasharray="2.5 3"/>
+    <g fill="#e23d55">
+      <circle cx="32" cy="20" r="2.6"/><circle cx="45.5" cy="29" r="2.6"/><circle cx="18.5" cy="29" r="2.6"/>
+      <circle cx="21" cy="45" r="2.6"/><circle cx="43" cy="45" r="2.6"/>
+    </g>
+    <g fill="#ffd98a"><circle cx="40" cy="22.5" r="1.8"/><circle cx="24" cy="22.5" r="1.8"/></g>
+    <g fill="#d6334a" transform="translate(32 50)">
+      <path d="M0 0C-5-8-13-6-12-1c1 5 7 4 12 1Z"/><path d="M0 0C5-8 13-6 12-1c-1 5-7 4-12 1Z"/>
+      <path d="M-1.5 1l-5 11 3-.6 1.5.8L1 1Zm3 0l5 11-3-.6-1.5.8L-1 1Z"/><circle r="3"/>
+    </g>
+    <path d="M0 0h64v6c0 2.8-2.2 5-5 5s-5-2.2-5-5c0 2.8-2.2 5-5 5s-5-2.2-5-5c0 2.8-2.2 5-5 5s-5-2.2-5-5c0 2.8-2.2 5-5 5s-5-2.2-5-5c0 2.8-2.2 5-5 5s-5-2.2-5-5c0 2.8-2.2 5-5 5S0 8.8 0 6Z" fill="#fffdf8"/>
+  </g>
+</svg>
