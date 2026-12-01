@@ -979,6 +979,12 @@ async function saveKupon(k, btn) {
 
 buildGrid();
 
+// ako je stranica otvorena preko ponoći, osvježi se sama da se nova vrata otključaju
+const shownDay = new Date().getDate();
+function dayChanged() { if (new Date().getDate() !== shownDay && !dlg.open) location.reload(); }
+setInterval(dayChanged, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) dayChanged(); });
+
 /* ============ Snijeg ============ */
 (function snow() {
   if (reduceMotion) return;
