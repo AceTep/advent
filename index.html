@@ -91,47 +91,91 @@ h1 em { color: var(--sage); }
 .inside .ico { font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1; }
 .inside .n { font-family: var(--display); font-weight: 600; font-size: .85rem; color: #5a3212; }
 
-/* Sama vrata */
-.door {
-  position: absolute; inset: 0; border-radius: 12%;
+/* Dvokrilna vrata (kao u saloonu) s adventskim vijencem preko sredine */
+.leaf {
+  position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden;
   background: var(--c1);
-  outline: 2px dashed rgba(255,255,255,.3); outline-offset: -6px;
-  transform-origin: 0 50%;
-  transition: transform 1s cubic-bezier(.55,.05,.25,1), filter .3s ease;
-  box-shadow: 0 6px 14px rgba(0,0,0,.35);
+  transition: transform .45s cubic-bezier(.3,.7,.3,1.2), filter .3s ease;
+  box-shadow: 0 6px 12px rgba(0,0,0,.3);
 }
-.door::before, .door::after { content: ""; position: absolute; border-radius: 14%; }
-.door::before { inset: 15%; background: var(--c2); }
-.door::after { inset: 29%; background: var(--c3); border: 2px dotted rgba(0,0,0,.18); }
-.door .num {
-  position: absolute; inset: 0; z-index: 2;
-  display: grid; place-items: center; align-content: center;
-  font-family: var(--display); font-weight: 600; font-size: clamp(1.25rem, 5.5vw, 1.9rem);
-  color: var(--c4); font-variant-numeric: tabular-nums; line-height: 1.05;
+.leaf.l { left: 0; transform-origin: 0 50%; border-radius: 12% 0 0 12% / 12% 0 0 12%; box-shadow: inset -1px 0 0 rgba(0,0,0,.25), 0 6px 12px rgba(0,0,0,.3); }
+.leaf.r { right: 0; transform-origin: 100% 50%; border-radius: 0 12% 12% 0 / 0 12% 12% 0; box-shadow: inset 1px 0 0 rgba(255,255,255,.12), 0 6px 12px rgba(0,0,0,.3); }
+/* uokvirena ploča na svakom krilu */
+.leaf::before {
+  content: ""; position: absolute; inset: 10% 14%; border-radius: 10%;
+  border: 2px solid rgba(255,255,255,.16); box-shadow: inset 0 0 0 4px rgba(0,0,0,.06);
 }
-.door .tag { font-family: var(--body); font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.door .knob {
-  position: absolute; z-index: 3; right: 7%; top: 50%; width: 9%; aspect-ratio: 1;
-  transform: translateY(-50%); border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff2c4, var(--gold) 55%, #8a5a1c);
-  box-shadow: 0 1px 2px rgba(0,0,0,.4);
+/* vijenac: jedan krug, svako krilo vidi svoju polovicu */
+.wr {
+  position: absolute; top: 50%; width: 144%; aspect-ratio: 1; transform: translateY(-50%);
+  display: grid; place-items: center; align-content: center; z-index: 1;
 }
-.door .lock {
-  position: absolute; z-index: 3; top: 7%; right: 7%; width: 22%; height: 22%;
-  display: none; color: rgba(255,255,255,.85);
+.leaf.l .wr { left: 28%; }
+.leaf.r .wr { left: -72%; }
+.wr::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 4%, #e23d55 0 3.5%, transparent 4.2%),
+    radial-gradient(circle at 92% 38%, #e23d55 0 3.5%, transparent 4.2%),
+    radial-gradient(circle at 10% 40%, #e23d55 0 3.5%, transparent 4.2%),
+    radial-gradient(circle at 24% 86%, #e23d55 0 3.5%, transparent 4.2%),
+    radial-gradient(circle at 80% 84%, #e23d55 0 3.5%, transparent 4.2%),
+    radial-gradient(circle at 74% 10%, #ffd98a 0 2.6%, transparent 3.2%),
+    radial-gradient(circle at 20% 14%, #ffd98a 0 2.6%, transparent 3.2%),
+    repeating-conic-gradient(var(--wr) 0 9deg, var(--wr2) 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 46%, #000 47% 70%, transparent 71%);
+          mask: radial-gradient(circle, transparent 0 46%, #000 47% 70%, transparent 71%);
+}
+.wr .num {
+  position: relative; z-index: 2; display: grid; justify-items: center;
+  font-family: var(--display); font-weight: 600; font-size: clamp(1.15rem, 5.2vw, 1.75rem);
+  color: var(--nc); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.wr .tag { font-family: var(--body); font-size: .52rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+
+/* mašna na dnu vijenca i snijeg na vrhu okvira */
+.bow {
+  position: absolute; z-index: 3; left: 50%; top: 76%; width: 30%;
+  transform: translateX(-50%); color: #d6334a;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  transition: transform .35s cubic-bezier(.5,-0.4,.7,1), opacity .3s ease;
+}
+.bow svg { display: block; width: 100%; height: auto; }
+.lock { position: absolute; z-index: 3; left: 50%; top: 74%; width: 20%; transform: translateX(-50%); color: #e9e4da; display: none; }
+.snow {
+  position: absolute; z-index: 4; top: -6%; left: -3%; right: -3%; height: 17%; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 35%, #fffdf8 0 58%, transparent 61%) 0 0 / 20% 100% repeat-x,
+    linear-gradient(#fffdf8, #fffdf8) 0 0 / 100% 50% no-repeat;
+  border-radius: 10px 10px 0 0;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.25));
 }
 
-.cell:not(.locked):not(.open):hover .door { transform: rotateY(-16deg); }
+@media (hover: hover) {
+  .cell:not(.locked):not(.open):hover .leaf.l { transform: rotateY(-14deg); }
+  .cell:not(.locked):not(.open):hover .leaf.r { transform: rotateY(14deg); }
+}
 .cell.locked { cursor: default; }
-.cell.locked .door { filter: saturate(.3) brightness(.6); }
+.cell.locked .leaf { filter: saturate(.5) brightness(.72); }
+.cell.locked .bow { display: none; }
 .cell.locked .lock { display: block; }
-.cell.locked .knob { display: none; }
-.cell.today { animation: bob 2.4s ease-in-out infinite; }
-.cell.today .door { box-shadow: 0 0 0 3px var(--cream), 0 0 26px rgba(242,196,107,.6); }
+.cell.today { animation: wiggle 2.6s ease-in-out infinite; }
+.cell.today .leaf { filter: brightness(1.08); }
+.cell.today::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 14%; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(242,196,107,.65);
+}
 .cell.open { z-index: 2; }
-.cell.open .door { transform: rotateY(-80deg); box-shadow: none; }
+.cell.open .leaf { transition: none; box-shadow: none; }
+.cell.open .leaf.l { transform: rotateY(-80deg); }
+.cell.open .leaf.r { transform: rotateY(80deg); }
+.cell.open .bow { transform: translate(-50%, 40%) scale(0) rotate(40deg); opacity: 0; }
+.cell.swing .leaf.l { animation: swingL 1.15s ease-in-out; }
+.cell.swing .leaf.r { animation: swingR 1.15s ease-in-out; }
 .cell.shake { animation: shake .4s ease; }
-@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes swingL { 0% { transform: rotateY(0) } 40% { transform: rotateY(-112deg) } 62% { transform: rotateY(-58deg) } 80% { transform: rotateY(-90deg) } 100% { transform: rotateY(-80deg) } }
+@keyframes swingR { 0% { transform: rotateY(0) } 40% { transform: rotateY(112deg) } 62% { transform: rotateY(58deg) } 80% { transform: rotateY(90deg) } 100% { transform: rotateY(80deg) } }
+@keyframes wiggle { 0%,80%,100% { transform: rotate(0) } 84% { transform: rotate(-2.5deg) } 88% { transform: rotate(2.5deg) } 92% { transform: rotate(-1.5deg) } 96% { transform: rotate(1deg) } }
 @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 
 .sound {
@@ -249,8 +293,8 @@ ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 70
 @media (hover: hover) { .pick:hover:not([disabled]) { transform: translateY(-3px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cell.today, .cell.shake, dialog[open] .card { animation: none; }
-  .door, .toast, .pick { transition: none; }
+  .cell.today, .cell.shake, .cell.swing .leaf, dialog[open] .card { animation: none; }
+  .leaf, .bow, .toast, .pick { transition: none; }
 }
 </style>
 </head>
@@ -422,14 +466,14 @@ const QUIZ = [
 ];
 const QUIZ_PRIZE = ["Palačinke po narudžbi", "Dobrodošla u Central Perk, kod mene doma. Ja radim palačinke i kavu, ti biraš nadjev."];
 
-/* Boje vrata: vanjski krug, srednji, sredina, broj */
+/* Boje vrata: krila, vijenac (dvije nijanse iglica), broj */
 const PALETTES = [
-  ["#2f5d46", "#c9a8ea", "#f7f0e3", "#6b3f8f"],
-  ["#6b3f8f", "#8fbf9f", "#f7f0e3", "#2f5d46"],
-  ["#8fbf9f", "#f7f0e3", "#6b3f8f", "#f7f0e3"],
-  ["#c9a8ea", "#2f5d46", "#f7f0e3", "#6b3f8f"],
-  ["#f7f0e3", "#6b3f8f", "#8fbf9f", "#14261d"],
-  ["#3e7a5c", "#e0668c", "#f7f0e3", "#6b3f8f"],
+  ["#b8324a", "#2f7a4c", "#3f9a63", "#fff4e0"],   // crvena
+  ["#2f6b4a", "#a9d8a0", "#cfeac4", "#fff4e0"],   // zelena
+  ["#6b3f8f", "#3f9a63", "#5cb87a", "#fff4e0"],   // ljubičasta
+  ["#f2e6d0", "#2f7a4c", "#3f9a63", "#6b3f8f"],   // krem
+  ["#c9a8ea", "#2f6b4a", "#3f8a5c", "#3b2152"],   // lila
+  ["#1f4d6b", "#3f9a63", "#5cb87a", "#fff4e0"],   // noćno plava
 ];
 
 /* ============ Pomoćne ============ */
@@ -468,7 +512,8 @@ if (PREVIEW) document.getElementById("previewFlag").hidden = false;
 })();
 
 /* ============ Mreža vrata ============ */
-const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const BOW_SVG = `<span class="bow"><svg viewBox="0 0 40 32" fill="currentColor" aria-hidden="true"><path d="M20 13C13 1 2 3 3 11c1 8 10 7 17 2Z"/><path d="M20 13C27 1 38 3 37 11c-1 8-10 7-17 2Z"/><path d="M18 14l-7 17 4-1 2 1 3-16Zm4 0l7 17-4-1-2 1-3-16Z"/><circle cx="20" cy="13.5" r="4"/><path d="M9 7c3 0 6 2 9 5" stroke="rgba(255,255,255,.35)" stroke-width="1.5" fill="none"/></svg></span>`;
 const grid = document.getElementById("grid");
 const cells = {};
 
@@ -481,17 +526,18 @@ function buildGrid() {
     const p = PALETTES[(d * 5) % PALETTES.length];
     const b = document.createElement("button");
     b.className = "cell";
-    b.style.setProperty("--c1", p[0]); b.style.setProperty("--c2", p[1]);
-    b.style.setProperty("--c3", p[2]); b.style.setProperty("--c4", p[3]);
+    b.style.setProperty("--c1", p[0]); b.style.setProperty("--wr", p[1]);
+    b.style.setProperty("--wr2", p[2]); b.style.setProperty("--nc", p[3]);
     if (!isUnlocked(d)) b.classList.add("locked");
     if (d === t && !opened.has(d)) b.classList.add("today");
     if (opened.has(d)) b.classList.add("open");
+    const wr = `<span class="wr"><span class="num">${d}${d === t ? `<span class="tag">danas</span>` : ""}</span></span>`;
     b.innerHTML = `
       <span class="inside" aria-hidden="true"><span class="ico">${DAYS[d - 1].icon}</span><span class="n">${d}.</span></span>
-      <span class="door" aria-hidden="true">
-        <span class="num">${d}${d === t ? `<span class="tag">danas</span>` : ""}</span>
-        <span class="knob"></span>${LOCK_SVG}
-      </span>`;
+      <span class="leaf l" aria-hidden="true">${wr}</span>
+      <span class="leaf r" aria-hidden="true">${wr}</span>
+      ${BOW_SVG}${LOCK_SVG}
+      <span class="snow" aria-hidden="true"></span>`;
     b.setAttribute("aria-label", cellLabel(d));
     b.addEventListener("click", () => onCell(d, b));
     grid.appendChild(b);
@@ -518,7 +564,7 @@ function paintSound() {
 paintSound();
 soundBtn.addEventListener("click", () => {
   soundOn = !soundOn; store.set("advent-sound", soundOn); paintSound();
-  if (soundOn) chime(3);
+  if (soundOn) chime("short");
 });
 function audio() {
   if (!actx) {
@@ -528,31 +574,63 @@ function audio() {
   if (actx.state === "suspended") actx.resume();
   return actx;
 }
-function bell(f, t) {
-  // osnovni ton + dva "metalna" alikvota daju zvuk zvončića
-  [[1, .22, 1.4], [2.76, .08, .7], [5.4, .04, .35]].forEach(([m, peak, len]) => {
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = "sine"; o.frequency.value = f * m;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.05);
-  });
+function tone(f, t, peak, len) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.05);
 }
-function chime(n = 6) {
+// glazbena kutija: čisti ton + tihi viši alikvoti
+function musicBox(f, t) {
+  tone(f, t, .2, 1.1); tone(f * 2, t, .05, .5); tone(f * 4.2, t, .018, .2);
+}
+// praporci (sleigh bells): kratki šum kroz visoki filtar + metalni zvonki tonovi
+let noiseBuf;
+function sleigh(t, amp = 1) {
+  if (!noiseBuf) {
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.3, actx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  for (let k = 0; k < 3; k++) {            // svaki "trzaj" = nekoliko zvončića koji udare skoro skupa
+    const tt = t + k * 0.022 + Math.random() * 0.01;
+    const src = actx.createBufferSource(); src.buffer = noiseBuf;
+    const bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 6500 + Math.random() * 2500; bp.Q.value = 2.5;
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, tt);
+    g.gain.exponentialRampToValueAtTime(0.35 * amp, tt + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.13);
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(tt); src.stop(tt + 0.15);
+    tone(3100 + Math.random() * 900, tt, 0.025 * amp, 0.16);
+    tone(5200 + Math.random() * 1200, tt, 0.015 * amp, 0.1);
+  }
+}
+const E6 = 1318.5, G6 = 1568, C6 = 1046.5, D6 = 1174.7;
+// "Jingle bells, jingle bells, jingle all the way" (Pierpont, 1857): [nota, trajanje u četvrtinkama]
+const JINGLE = [[E6,1],[E6,1],[E6,2],[E6,1],[E6,1],[E6,2],[E6,1],[G6,1],[C6,1.5],[D6,.5],[E6,2]];
+function chime(kind = "full") {
   if (!soundOn) return;
   try {
     if (!audio()) return;
-    const now = actx.currentTime + 0.02;
-    const notes = [1318.5, 1568, 2093, 1760, 2349.3, 2637]; // E6 G6 C7 A6 D7 E7
-    for (let i = 0; i < n; i++) bell(notes[i % notes.length], now + i * 0.085 + Math.random() * 0.02);
+    const now = actx.currentTime + 0.03;
+    if (kind === "full") {
+      const q = 0.17;
+      let t = now;
+      for (const [f, beats] of JINGLE) { musicBox(f, t); t += beats * q; }
+      for (let i = 0; i < 12; i++) sleigh(now + i * q, i % 2 ? .6 : 1);
+    } else {
+      for (let i = 0; i < 4; i++) sleigh(now + i * 0.11, i % 2 ? .6 : 1);
+      musicBox(E6, now + 0.05); musicBox(G6, now + 0.2);
+    }
   } catch {}
 }
 
 let busy = false;
 function onCell(d, b) {
   if (busy) return;
-  if (isUnlocked(d)) chime(b.classList.contains("open") ? 3 : 6);
+  if (isUnlocked(d)) chime(b.classList.contains("open") ? "short" : "full");
   if (!isUnlocked(d)) {
     b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
     const n = daysUntil(d);
@@ -563,10 +641,11 @@ function onCell(d, b) {
   // animacija otvaranja vrata, pa tek onda kartica
   busy = true;
   b.classList.remove("today");
-  b.classList.add("open");
+  b.classList.add("open", "swing");
+  b.addEventListener("animationend", () => b.classList.remove("swing"), { once: true });
   opened.add(d); store.set("advent-opened", [...opened]);
   b.setAttribute("aria-label", cellLabel(d));
-  setTimeout(() => { busy = false; openDay(d); }, reduceMotion ? 0 : 950);
+  setTimeout(() => { busy = false; openDay(d); }, reduceMotion ? 0 : 1100);
 }
 
 /* ============ Kartica ============ */
