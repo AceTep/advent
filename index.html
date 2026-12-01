@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14261d">
+<title>Advent za Pepu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Figtree:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500;1,9..144,700&display=swap">
+<style>
+/* Zimska noć u zelenom; 24 vratašca kao heklani "granny square" kvadrati. Iza vrata topla svjetlost, poklon na papirnatoj kartici. */
+:root {
+  --night: #14261d;
+  --moss: #2f5d46;
+  --sage: #8fbf9f;
+  --lilac: #c9a8ea;
+  --plum: #6b3f8f;
+  --cream: #f7f0e3;
+  --ink: #23202a;
+  --ink-soft: #5d5668;
+  --berry: #e0668c;
+  --gold: #f2c46b;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 50% -8%, rgba(201,168,234,.17), transparent 60%),
+    var(--night);
+  color: var(--cream);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.55;
+  min-height: 100vh;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 920px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 32px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
+  display: grid; gap: 28px;
+}
+header { display: grid; gap: 10px; }
+.hello { font-family: var(--hand); font-size: 1.9rem; color: var(--lilac); line-height: 1; }
+h1 {
+  font-family: var(--display); font-style: italic; font-weight: 700;
+  font-size: clamp(2.1rem, 8.5vw, 4rem); line-height: 1.03; margin: 0;
+  text-wrap: balance; letter-spacing: -0.01em;
+}
+h1 em { color: var(--sage); }
+.sub { color: rgba(247,240,227,.8); max-width: 60ch; margin: 0; }
+.count { color: rgba(247,240,227,.72); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.count b { color: var(--cream); }
+.preview-flag {
+  justify-self: start; background: var(--berry); color: #fff; border-radius: 999px;
+  padding: 4px 12px; font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+}
+
+/* ---------- Vratašca ---------- */
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 760px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+
+.cell {
+  --c1: var(--moss); --c2: var(--lilac); --c3: var(--cream); --c4: var(--plum);
+  position: relative; aspect-ratio: 1; width: 100%; max-width: 100%;
+  border: 0; padding: 0; background: transparent; color: inherit; font: inherit;
+  cursor: pointer; perspective: 900px; border-radius: 12%;
+  touch-action: manipulation;
+}
+.cell:focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; }
+
+/* Ono što je iza vrata */
+.inside {
+  position: absolute; inset: 0; border-radius: 12%;
+  background: radial-gradient(circle at 55% 45%, #fff4d1 0%, var(--gold) 42%, #a85f2a 100%);
+  box-shadow: inset 0 4px 16px rgba(0,0,0,.5);
+  display: grid; place-items: center; align-content: center; gap: 2px;
+}
+.inside .ico { font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1; }
+.inside .n { font-family: var(--display); font-weight: 600; font-size: .85rem; color: #5a3212; }
+
+/* Sama vrata */
+.door {
+  position: absolute; inset: 0; border-radius: 12%;
+  background: var(--c1);
+  outline: 2px dashed rgba(255,255,255,.3); outline-offset: -6px;
+  transform-origin: 0 50%;
+  transition: transform 1s cubic-bezier(.55,.05,.25,1), filter .3s ease;
+  box-shadow: 0 6px 14px rgba(0,0,0,.35);
+}
+.door::before, .door::after { content: ""; position: absolute; border-radius: 14%; }
+.door::before { inset: 15%; background: var(--c2); }
+.door::after { inset: 29%; background: var(--c3); border: 2px dotted rgba(0,0,0,.18); }
+.door .num {
+  position: absolute; inset: 0; z-index: 2;
+  display: grid; place-items: center; align-content: center;
+  font-family: var(--display); font-weight: 600; font-size: clamp(1.25rem, 5.5vw, 1.9rem);
+  color: var(--c4); font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+.door .tag { font-family: var(--body); font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.door .knob {
+  position: absolute; z-index: 3; right: 7%; top: 50%; width: 9%; aspect-ratio: 1;
+  transform: translateY(-50%); border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff2c4, var(--gold) 55%, #8a5a1c);
+  box-shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+.door .lock {
+  position: absolute; z-index: 3; top: 7%; right: 7%; width: 22%; height: 22%;
+  display: none; color: rgba(255,255,255,.85);
+}
+
+.cell:not(.locked):not(.open):hover .door { transform: rotateY(-16deg); }
+.cell.locked { cursor: default; }
+.cell.locked .door { filter: saturate(.3) brightness(.6); }
+.cell.locked .lock { display: block; }
+.cell.locked .knob { display: none; }
+.cell.today { animation: bob 2.4s ease-in-out infinite; }
+.cell.today .door { box-shadow: 0 0 0 3px var(--cream), 0 0 26px rgba(242,196,107,.6); }
+.cell.open { z-index: 2; }
+.cell.open .door { transform: rotateY(-80deg); box-shadow: none; }
+.cell.shake { animation: shake .4s ease; }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+
+.sound {
+  position: absolute; z-index: 3;
+  top: calc(env(safe-area-inset-top, 0px) + 22px);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(247,240,227,.25); background: rgba(247,240,227,.08);
+  color: var(--cream); font-size: 1.2rem; line-height: 1;
+}
+.sound:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+.sound[aria-pressed="false"] { opacity: .55; }
+.hello { padding-right: 56px; }
+
+footer { font-family: var(--hand); font-size: 1.7rem; color: var(--lilac); text-align: center; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; z-index: 20;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 20px); opacity: 0; width: max-content;
+  background: var(--cream); color: var(--ink); border-radius: 14px;
+  padding: 10px 18px; font-weight: 500; max-width: calc(100vw - 32px); text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: .25s ease; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Kartica s poklonom ---------- */
+dialog {
+  border: 0; padding: 0; background: transparent; color: var(--ink);
+  width: min(540px, calc(100vw - 20px)); max-width: none;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+dialog::backdrop { background: rgba(8,16,12,.75); backdrop-filter: blur(3px); }
+.card {
+  background: var(--cream); color: var(--ink); border-radius: 20px;
+  padding: 24px 20px 22px; display: grid; gap: 16px; position: relative;
+  max-height: inherit; overflow-y: auto; overscroll-behavior: contain;
+}
+dialog[open] .card { animation: pop .4s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes pop { from { transform: scale(.85); opacity: 0 } to { transform: none; opacity: 1 } }
+.close {
+  position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%;
+  border: 0; background: rgba(35,32,42,.08); color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer;
+}
+.close:focus-visible, .btn:focus-visible, .opt:focus-visible, .pick:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+.date { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--plum); }
+.card h2 { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 6.5vw, 1.9rem); line-height: 1.12; margin: 0; text-wrap: balance; padding-right: 44px; }
+.card p { margin: 0; }
+.card .hand { font-family: var(--hand); font-size: 1.6rem; line-height: 1.2; color: var(--plum); }
+
+.kupon {
+  border: 2px dashed var(--plum); border-radius: 16px; padding: 16px 16px 14px;
+  background: repeating-linear-gradient(-45deg, rgba(201,168,234,.2) 0 10px, rgba(201,168,234,.08) 10px 20px);
+  display: grid; gap: 6px;
+}
+.kupon .lab { font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--plum); }
+.kupon .kt { font-family: var(--display); font-weight: 600; font-size: 1.3rem; line-height: 1.15; }
+.kupon .kf { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; font-size: .8rem; color: var(--ink-soft); border-top: 1px dashed rgba(107,63,143,.4); padding-top: 8px; margin-top: 4px; }
+.kupon .btn { margin-top: 6px; }
+.kupon .shot { display: grid; gap: 6px; margin-top: 4px; }
+.kupon .shot img { width: 100%; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.kupon .shot small { color: var(--ink-soft); }
+
+.btn {
+  justify-self: start; border: 0; border-radius: 999px; min-height: 44px; padding: 10px 18px; cursor: pointer;
+  background: var(--plum); color: var(--cream); font: inherit; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn:active { transform: scale(.97); }
+
+.letter {
+  background-color: #fffaf1; border-radius: 6px; padding: 16px 16px 12px;
+  box-shadow: 0 8px 20px rgba(60,40,80,.12);
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(107,63,143,.14) 31px 32px);
+  font-family: var(--hand); font-size: 1.4rem; line-height: 32px; color: #2c2540;
+}
+.letter p + p { margin-top: 32px; }
+
+ul.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+ul.list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }
+ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 700; }
+
+.note { font-size: .92rem; color: var(--ink-soft); }
+
+/* Kviz */
+.quiz { display: grid; gap: 16px; }
+.q { display: grid; gap: 8px; }
+.q .qt { font-weight: 700; }
+.q .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  border: 2px solid rgba(107,63,143,.35); background: #fff; color: var(--ink);
+  border-radius: 999px; min-height: 44px; padding: 8px 14px; font: inherit; font-size: .95rem; cursor: pointer;
+  touch-action: manipulation;
+}
+.opt[disabled] { cursor: default; }
+.opt.right { background: var(--sage); border-color: var(--moss); color: #10251a; font-weight: 700; }
+.opt.wrong { background: #f6d3de; border-color: var(--berry); text-decoration: line-through; }
+.result { display: grid; gap: 12px; }
+
+/* Kartice */
+.picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pick {
+  aspect-ratio: 3/4; border-radius: 14px; border: 0; cursor: pointer; padding: 8px;
+  background-color: var(--moss); color: var(--cream); font: inherit; font-weight: 700; font-size: .85rem; line-height: 1.25;
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 6px, transparent 6px 12px);
+  display: grid; place-items: center; text-align: center; transition: transform .2s; touch-action: manipulation;
+}
+.pick.front { background-color: var(--lilac); color: var(--ink); background-image: none; }
+.pick.front.chosen { background-color: var(--plum); color: var(--cream); box-shadow: 0 0 0 3px var(--berry); }
+.pick[disabled] { cursor: default; }
+.pick .big { font-family: var(--display); font-size: 2rem; }
+.pick small { font-weight: 500; }
+
+@media (hover: hover) { .pick:hover:not([disabled]) { transform: translateY(-3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.today, .cell.shake, dialog[open] .card { animation: none; }
+  .door, .toast, .pick { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <button class="sound" id="soundBtn" aria-pressed="true" aria-label="Zvuk uključen">🔔</button>
+  <header>
+    <div class="hello" id="hello">Bok, Pepa!</div>
+    <h1>Tvoj adventski kalendar, <em>srceko moje</em></h1>
+    <p class="sub">Svaki dan do Badnjaka otvaraju se jedna nova vratašca. Iza nekih je kupon, nešto ti donosim vikendom, a nešto je tu samo da se nasmiješ. Nema virkanja unaprijed!</p>
+    <div class="count" id="count"></div>
+    <div class="preview-flag" id="previewFlag" hidden>PREGLED: sve je otključano</div>
+  </header>
+
+  <main class="grid" id="grid" aria-label="Kalendar, 24 dana"></main>
+
+  <footer>Voli te tvoj Mateo ♥</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="card" id="card"></div>
+</dialog>
+
+<script>
+const YEAR = 2026;
+const NICKS = ["Petra", "Pepa", "ljubavi", "ljepotice", "srceko"];
+const FROM = "Matea";          // "Od: ..." na kuponima
+const TO = "Petru";            // "Za: ..." na kuponima
+const PREVIEW = location.hash === "#pregled";
+const DAYS_HR = ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"];
+
+/* ============ SADRŽAJ: 24 poklona ============
+   Tipovi blokova: p (tekst), hand (rukopis), kupon [naslov, opis],
+   letter [redovi], list {m: znak, items: [...]}, quiz, cards [...] */
+const DAYS = [
+  { icon: "📜", title: "Pravila igre", blocks: [
+    { p: "Dobro došla u svoj adventski kalendar, srceko! Prije nego krenemo, službena pravila:" },
+    { list: { m: "§", items: [
+      "Otvaraju se jedna vratašca dnevno. Varanje se kažnjava škakljanjem.",
+      "Svi kuponi vrijede zauvijek. Spremi ih kao slike da ih ne izgubiš.",
+      "Kupon iskoristiš tako da mi ga pokažeš. Poljubac kao naknada je dobrodošao.",
+      "Pritužbe se primaju isključivo uz zagrljaj.",
+    ] } },
+    { p: "A sad prvi poklon:" },
+    { kupon: ["Neograničeni zagrljaji", "Vrijedi cijeli prosinac (i siječanj, i ostatak života). Bez ograničenja i bez čekanja u redu."] },
+  ]},
+  { icon: "🦞", title: "Ti si moj jastog", blocks: [
+    { p: "Phoebe kaže da se jastozi kad se zaljube drže zajedno cijeli život i hodaju po dnu mora držeći se za kliješta." },
+    { hand: "Ti si moj jastog, ljubavi." },
+    { kupon: ["Friends maraton", "Jedna vikend večer: deka, grickalice i epizode dok ne zaspemo. Ne smijem pitati „koliko još epizoda”."] },
+  ]},
+  { icon: "💆‍♀️", title: "Za umorna leđa", blocks: [
+    { kupon: ["Masaža od 30 minuta", "Leđa, ramena ili stopala, ti biraš. Mjerimo na mobitelu, bez varanja."] },
+  ]},
+  { icon: "☕", title: "Friends kviz", blocks: [
+    { p: "Petak je, vrijeme za mali ispit. Koliko dobro znaš Friendse? Nagrada te čeka na kraju, kako god prošla." },
+    { quiz: true },
+  ]},
+  { icon: "✨", title: "Danas idemo na advent", blocks: [
+    { p: "Subota je, vidimo se! Danas šetamo među lampicama." },
+    { kupon: ["Advent šetnja", "Lampice, štandovi, ruka pod ruku. Ja častim kuhanim vinom ili toplom čokoladom."] },
+  ]},
+  { icon: "🍫", title: "Sretan Sveti Nikola!", blocks: [
+    { p: "Netko je čuo da si ove godine bila jako dobra. Kad se danas vidimo, pitaj me za čizmicu." },
+    { hand: "Ima i šiba, ali je zlatna." },
+  ]},
+  { icon: "💌", title: "Pismo za ponedjeljak", blocks: [
+    { letter: [
+      "Draga moja Petra,",
+      "ponedjeljci su teški, pa sam ti htio ostaviti nešto toplo za početak tjedna.",
+      "Ne znam govorim li ti dovoljno često koliko mi značiš. Kad smo zajedno, sve je lakše i smješnije. Preko tjedna mi nedostaješ više nego što priznajem, a vikende čekam samo zato što su s tobom.",
+      "Hvala ti što si takva kakva jesi. Volim te.",
+      "Tvoj Mateo ♥",
+    ] },
+  ]},
+  { icon: "🎬", title: "Daljinski je tvoj", blocks: [
+    { kupon: ["Ti biraš film", "Bilo koji film ili seriju. Ne smijem kukati, ne smijem gledati u mobitel i na kraju moram reći da je bilo dobro."] },
+  ]},
+  { icon: "💚", title: "Par stvari koje volim kod tebe", blocks: [
+    { list: { m: "♥", items: [
+      "Kako se veseliš dobroj hrani. I svakoj drugoj hrani.",
+      "Tvoj smijeh, posebno kad se smiješ svojoj fori prije nego ju ispričaš.",
+      "Kako si se uhvatila heklanja i ne odustaješ ni kad petlje ne slušaju.",
+      "Što s tobom i obično ležanje doma postane najbolji dio tjedna.",
+      "Kako izgledaš kad se tek probudiš. Da, stvarno.",
+      "Što me trpiš kad sam dosadan.",
+      "Tebe. Cijelu.",
+    ] } },
+  ]},
+  { icon: "🥐", title: "Dobro jutro, ljepotice", blocks: [
+    { kupon: ["Doručak u krevet", "Jedno vikend jutro ti ostaješ pod dekom, a ja donosim doručak i kavu."] },
+  ]},
+  { icon: "🃏", title: "Joker", blocks: [
+    { kupon: ["Automatska pobjeda u svađi", "Pokaži ovaj kupon usred bilo koje rasprave i u pravu si. Bez žalbe. Vrijedi jednom, pa ga čuvaj za nešto veliko."] },
+  ]},
+  { icon: "🍪", title: "Danas pečemo kolačiće", blocks: [
+    { p: "Ja nabavljam sastojke. Ti si glavna kuharica, a ja pomoćnik koji smije polizati zdjelu." },
+    { hand: "Pravilo: pola kolačića pojedemo prije nego se ohlade." },
+  ]},
+  { icon: "🧶", title: "Nešto za heklanje", blocks: [
+    { p: "Kad se danas vidimo, pitaj me za paketić. Unutra je vunica u tvojim bojama." },
+    { kupon: ["Nosim s ponosom", "Što god mi heklaš, nosit ću to s ponosom. Čak i ako ispadne malo krivo."] },
+  ]},
+  { icon: "🎴", title: "Izvuci karticu", blocks: [
+    { p: "Tri kartice, jedna je tvoja. Izaberi pažljivo… ili ne, sve su dobre." },
+    { cards: [
+      ["Ja perem suđe", "cijeli sljedeći vikend"],
+      ["Sladoled na zahtjev", "kad god poželiš, ja ga nabavim"],
+      ["Pet poljubaca", "kad god ih zatražiš, bez pitanja"],
+    ] },
+  ]},
+  { icon: "👑", title: "Dan po tvom", blocks: [
+    { kupon: ["Ti odlučuješ sve", "Jedan cijeli dan ti biraš gdje idemo, što jedemo i što gledamo. Ja samo kimam i smiješim se. (U granicama studentskog budžeta.)"] },
+  ]},
+  { icon: "🛋️", title: "PIVOT!", blocks: [
+    { kupon: ["Pomoć bez kukanja", "Za jedno premještanje namještaja, pospremanje ormara ili nošenje teških stvari. Obećajem da neću vikati „PIVOT!”. Možda samo jednom."] },
+  ]},
+  { icon: "📞", title: "Pitanja za večeras", blocks: [
+    { p: "Večeras te zovem, a ovo su pitanja na koja oboje moramo odgovoriti. Nema preskakanja!" },
+    { list: { m: "?", items: [
+      "Kad si prvi put pomislila da ti se sviđam?",
+      "Što nam je bilo najsmješnije zajedno?",
+      "Gdje bi najradije otputovala sa mnom?",
+      "Koje bi jelo mogla jesti svaki dan do kraja života?",
+      "Što ćeš sljedeće heklati?",
+      "Koji si lik iz Friendsa, a koji sam ja?",
+    ] } },
+  ]},
+  { icon: "📺", title: "Spoj preko videopoziva", blocks: [
+    { p: "Večeras gledamo istu epizodu Friendsa u isto vrijeme, svatko kod sebe, na pozivu. Božićna: 7. sezona, 10. epizoda, ona s armadilom." },
+    { hand: "Ti spremi grickalice, ja nazovem u 8." },
+  ]},
+  { icon: "🎲", title: "Večer igara", blocks: [
+    { kupon: ["Turnir u igrama", "Uno, karte ili bilo koja društvena igra. Gubitnik radi kakao i masira pobjednici ruke."] },
+  ]},
+  { icon: "🧖‍♀️", title: "Spa večer", blocks: [
+    { p: "Večeras imaš spa kod kuće: maska za lice, svijeće i čaj. Ja sve donosim i pripremam, ti se samo opustiš." },
+    { hand: "Ulaz samo u pidžami." },
+  ]},
+  { icon: "🍝", title: "Šef kuhinje", blocks: [
+    { kupon: ["Ja kuham i perem suđe", "Ti biraš jelo, ja ga kuham (i trudim se da bude jestivo), a poslije sve pospremam."] },
+  ]},
+  { icon: "📸", title: "Danas ja tebe nešto pitam", blocks: [
+    { p: "Koja ti je najdraža uspomena s nama? Napiši mi ju porukom, a ja ću tebi poslati svoju." },
+    { hand: "Da vidimo jesmo li izabrali istu." },
+  ]},
+  { icon: "🤗", title: "Još samo jedan dan", blocks: [
+    { kupon: ["Zagrljaj bez kraja", "Vrijedi za jedan zagrljaj koji traje točno koliko ti hoćeš."] },
+    { p: "Sutra su zadnja vratašca. Ovaj put se isplati čekati." },
+  ]},
+  { icon: "🎁", title: "Sretan Badnjak, ljubavi!", blocks: [
+    { p: "Prošla su 24 dana. Nadam se da si se svaki dan barem malo nasmijala." },
+    { p: "Zadnji poklon nije na ekranu. Čeka te kod mene, pa me pitaj za njega kad se vidimo." },
+    { hand: "Hvala ti što si moja. Volim te najviše na svijetu." },
+  ]},
+];
+
+const QUIZ = [
+  ["Kako se zove kafić u kojem ekipa stalno sjedi?", ["Central Perk", "Central Park Café", "Monica's"], 0],
+  ["Što Ross viče dok nose kauč uz stepenice?", ["Push!", "Pivot!", "Lift!"], 1],
+  ["Kako se zove Joeyev plišani pingvin?", ["Snuggles", "Pingu", "Hugsy"], 2],
+  ["Koja je Phoebeina najpoznatija pjesma?", ["Smelly Cat", "Lazy Dog", "Happy Fish"], 0],
+  ["Što je Rachel greškom stavila u desert za Dan zahvalnosti?", ["Sol umjesto šećera", "Meso s graškom i lukom", "Kečap"], 1],
+];
+const QUIZ_PRIZE = ["Palačinke po narudžbi", "Dobrodošla u Central Perk, kod mene doma. Ja radim palačinke i kavu, ti biraš nadjev."];
+
+/* Boje vrata: vanjski krug, srednji, sredina, broj */
+const PALETTES = [
+  ["#2f5d46", "#c9a8ea", "#f7f0e3", "#6b3f8f"],
+  ["#6b3f8f", "#8fbf9f", "#f7f0e3", "#2f5d46"],
+  ["#8fbf9f", "#f7f0e3", "#6b3f8f", "#f7f0e3"],
+  ["#c9a8ea", "#2f5d46", "#f7f0e3", "#6b3f8f"],
+  ["#f7f0e3", "#6b3f8f", "#8fbf9f", "#14261d"],
+  ["#3e7a5c", "#e0668c", "#f7f0e3", "#6b3f8f"],
+];
+
+/* ============ Pomoćne ============ */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dateOf = d => new Date(YEAR, 11, d);
+const isUnlocked = d => PREVIEW || new Date() >= dateOf(d);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function todayNum() {
+  const n = new Date();
+  return n.getFullYear() === YEAR && n.getMonth() === 11 && n.getDate() <= 24 ? n.getDate() : 0;
+}
+function daysUntil(d) {
+  const n = new Date(); const t = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  return Math.round((dateOf(d) - t) / 86400000);
+}
+const danaWord = n => (n % 10 === 1 && n % 100 !== 11) ? "dan" : "dana";
+
+let opened = new Set(store.get("advent-opened", []));
+
+/* ============ Zaglavlje ============ */
+const nick = pickOne(NICKS);
+document.getElementById("hello").textContent = `Bok, ${nick.charAt(0).toUpperCase() + nick.slice(1)}!`;
+if (PREVIEW) document.getElementById("previewFlag").hidden = false;
+(function count() {
+  const el = document.getElementById("count");
+  const t = todayNum(), left = daysUntil(24);
+  if (t === 24) el.innerHTML = "<b>Badnjak je!</b> Otvori zadnja vratašca.";
+  else if (left > 0 && left < 24) el.innerHTML = `Danas je <b>${new Date().getDate()}. prosinca</b> · do Badnjaka još <b>${left}</b> ${danaWord(left)}`;
+  else if (left >= 24) el.innerHTML = `Kalendar počinje <b>1. prosinca</b>.`;
+  else el.innerHTML = `Sva vratašca su otvorena. Sretni blagdani!`;
+})();
+
+/* ============ Mreža vrata ============ */
+const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const grid = document.getElementById("grid");
+const cells = {};
+
+function cellLabel(d) {
+  return `${d}. prosinca${isUnlocked(d) ? (opened.has(d) ? ", otvoreno" : ", otvori") : ", zaključano"}`;
+}
+function buildGrid() {
+  const t = todayNum();
+  for (let d = 1; d <= 24; d++) {
+    const p = PALETTES[(d * 5) % PALETTES.length];
+    const b = document.createElement("button");
+    b.className = "cell";
+    b.style.setProperty("--c1", p[0]); b.style.setProperty("--c2", p[1]);
+    b.style.setProperty("--c3", p[2]); b.style.setProperty("--c4", p[3]);
+    if (!isUnlocked(d)) b.classList.add("locked");
+    if (d === t && !opened.has(d)) b.classList.add("today");
+    if (opened.has(d)) b.classList.add("open");
+    b.innerHTML = `
+      <span class="inside" aria-hidden="true"><span class="ico">${DAYS[d - 1].icon}</span><span class="n">${d}.</span></span>
+      <span class="door" aria-hidden="true">
+        <span class="num">${d}${d === t ? `<span class="tag">danas</span>` : ""}</span>
+        <span class="knob"></span>${LOCK_SVG}
+      </span>`;
+    b.setAttribute("aria-label", cellLabel(d));
+    b.addEventListener("click", () => onCell(d, b));
+    grid.appendChild(b);
+    cells[d] = b;
+  }
+}
+
+let toastT;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ============ Zvončići (Web Audio, bez datoteka) ============ */
+let soundOn = store.get("advent-sound", true);
+let actx, master;
+const soundBtn = document.getElementById("soundBtn");
+function paintSound() {
+  soundBtn.textContent = soundOn ? "🔔" : "🔕";
+  soundBtn.setAttribute("aria-pressed", String(soundOn));
+  soundBtn.setAttribute("aria-label", soundOn ? "Zvuk uključen" : "Zvuk isključen");
+}
+paintSound();
+soundBtn.addEventListener("click", () => {
+  soundOn = !soundOn; store.set("advent-sound", soundOn); paintSound();
+  if (soundOn) chime(3);
+});
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    actx = new AC(); master = actx.createGain(); master.gain.value = 0.45; master.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function bell(f, t) {
+  // osnovni ton + dva "metalna" alikvota daju zvuk zvončića
+  [[1, .22, 1.4], [2.76, .08, .7], [5.4, .04, .35]].forEach(([m, peak, len]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = f * m;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.05);
+  });
+}
+function chime(n = 6) {
+  if (!soundOn) return;
+  try {
+    if (!audio()) return;
+    const now = actx.currentTime + 0.02;
+    const notes = [1318.5, 1568, 2093, 1760, 2349.3, 2637]; // E6 G6 C7 A6 D7 E7
+    for (let i = 0; i < n; i++) bell(notes[i % notes.length], now + i * 0.085 + Math.random() * 0.02);
+  } catch {}
+}
+
+let busy = false;
+function onCell(d, b) {
+  if (busy) return;
+  if (isUnlocked(d)) chime(b.classList.contains("open") ? 3 : 6);
+  if (!isUnlocked(d)) {
+    b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    const n = daysUntil(d);
+    toast(`Strpljenja, ${pickOne(NICKS.slice(2))}! Ova se otvaraju za ${n} ${danaWord(n)}.`);
+    return;
+  }
+  if (b.classList.contains("open")) { openDay(d); return; }
+  // animacija otvaranja vrata, pa tek onda kartica
+  busy = true;
+  b.classList.remove("today");
+  b.classList.add("open");
+  opened.add(d); store.set("advent-opened", [...opened]);
+  b.setAttribute("aria-label", cellLabel(d));
+  setTimeout(() => { busy = false; openDay(d); }, reduceMotion ? 0 : 950);
+}
+
+/* ============ Kartica ============ */
+const dlg = document.getElementById("dlg");
+const card = document.getElementById("card");
+let kuponReg = [];
+
+function kuponHtml(k, d) {
+  const i = kuponReg.push({ t: k[0], x: k[1], d }) - 1;
+  return `<div class="kupon"><div class="lab">Kupon</div><div class="kt">${esc(k[0])}</div><p>${esc(k[1])}</p>
+    <div class="kf"><span>Vrijedi: zauvijek</span><span>Iskoristi: kad god hoćeš</span></div>
+    <button class="btn save" data-k="${i}">⬇ Spremi kupon</button></div>`;
+}
+
+function openDay(d) {
+  const day = DAYS[d - 1];
+  kuponReg = [];
+  let html = `<button class="close" id="closeBtn" aria-label="Zatvori">×</button>
+    <div class="date">${d}. prosinca · ${DAYS_HR[dateOf(d).getDay()]}</div>
+    <h2 id="dlgTitle">${esc(day.title)}</h2>`;
+  for (const b of day.blocks) {
+    if (b.p) html += `<p>${esc(b.p)}</p>`;
+    if (b.hand) html += `<p class="hand">${esc(b.hand)}</p>`;
+    if (b.kupon) html += kuponHtml(b.kupon, d);
+    if (b.letter) html += `<div class="letter">${b.letter.map(l => `<p>${esc(l)}</p>`).join("")}</div>`;
+    if (b.list) html += `<ul class="list">${b.list.items.map(l => `<li data-m="${esc(b.list.m)}">${esc(l)}</li>`).join("")}</ul>`;
+    if (b.quiz) html += `<div class="quiz" id="quiz"></div>`;
+    if (b.cards) html += `<div class="picks" id="picks"></div><div class="result" id="picksResult"></div>`;
+  }
+  card.innerHTML = html;
+  card.scrollTop = 0;
+  document.getElementById("closeBtn").addEventListener("click", () => dlg.close());
+  if (day.blocks.some(b => b.quiz)) renderQuiz(d);
+  const cb = day.blocks.find(b => b.cards); if (cb) renderCards(cb.cards, d);
+  if (!dlg.open) dlg.showModal();
+}
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+card.addEventListener("click", e => {
+  const b = e.target.closest(".save"); if (!b) return;
+  saveKupon(kuponReg[+b.dataset.k], b);
+});
+
+/* Kviz */
+function renderQuiz(d) {
+  const box = document.getElementById("quiz");
+  const answers = new Array(QUIZ.length).fill(null);
+  box.innerHTML = QUIZ.map((q, i) => `<div class="q"><div class="qt">${i + 1}. ${esc(q[0])}</div><div class="opts">${
+    q[1].map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")
+    + `<div class="result" id="quizResult" hidden></div>`;
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".opt"); if (!b) return;
+    const qi = +b.dataset.q, oi = +b.dataset.o;
+    if (answers[qi] !== null) return;
+    answers[qi] = oi;
+    box.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(x => {
+      x.disabled = true;
+      if (+x.dataset.o === QUIZ[qi][2]) x.classList.add("right");
+      else if (x === b) x.classList.add("wrong");
+    });
+    if (answers.every(a => a !== null)) {
+      const score = answers.filter((a, i) => a === QUIZ[i][2]).length;
+      const msg = score === 5 ? "5 od 5! Prava Friends stručnjakinja."
+        : score >= 3 ? `${score} od 5. Odlično, ljepotice!`
+        : `${score} od 5. Ništa zato, moramo pogledati još koju epizodu zajedno.`;
+      const r = document.getElementById("quizResult");
+      r.innerHTML = `<p class="hand">${esc(msg)}</p>` + kuponHtml(QUIZ_PRIZE, d);
+      r.hidden = false;
+      r.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    }
+  });
+}
+
+/* Kartice */
+function renderCards(cards, d) {
+  const box = document.getElementById("picks");
+  const res = document.getElementById("picksResult");
+  const order = store.get("advent-cards-order", null) || [0, 1, 2].sort(() => Math.random() - .5);
+  store.set("advent-cards-order", order);
+  let chosen = store.get("advent-cards-chosen", null);
+  function draw() {
+    box.innerHTML = order.map((ci, pos) => {
+      if (chosen === null) return `<button class="pick" data-pos="${pos}" aria-label="Kartica ${pos + 1}"><span class="big">?</span></button>`;
+      const c = cards[ci];
+      return `<button class="pick front${pos === chosen ? " chosen" : ""}" disabled><span>${esc(c[0])}<br><small>${esc(c[1])}</small></span></button>`;
+    }).join("");
+    if (chosen !== null) {
+      const c = cards[order[chosen]];
+      res.innerHTML = `<p class="note">Izvukla si: „${esc(c[0])}”. (Psst, ostale dvije su ti bonus.)</p>` + kuponHtml([c[0], c[1].charAt(0).toUpperCase() + c[1].slice(1) + "."], d);
+    }
+  }
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".pick"); if (!b || chosen !== null) return;
+    chosen = +b.dataset.pos; store.set("advent-cards-chosen", chosen); draw();
+  });
+  draw();
+}
+
+/* ============ Kupon kao slika ============ */
+function wrap(ctx, text, maxW) {
+  const words = text.split(" "), lines = []; let line = "";
+  for (const w of words) {
+    const test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+async function drawKupon(k) {
+  try {
+    await Promise.all([
+      document.fonts.load('600 64px "Fraunces"'), document.fonts.load('500 30px "Figtree"'),
+      document.fonts.load('700 24px "Figtree"'), document.fonts.load('700 44px "Caveat"'),
+    ]);
+  } catch {}
+  const W = 1080, H = 1350;              // uspravno, lijepo stane na mobitel
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#14261d"; x.fillRect(0, 0, W, H);
+  // snijeg
+  x.fillStyle = "rgba(247,240,227,.25)";
+  for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 4 + 1, 0, 7); x.fill(); }
+  // kartica
+  const M = 70; roundRect(x, M, M + 60, W - 2 * M, H - 2 * M - 120, 40); x.fillStyle = "#f7f0e3"; x.fill();
+  // zarezi kao na ulaznici
+  x.fillStyle = "#14261d";
+  [[M, H / 2], [W - M, H / 2]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 36, 0, 7); x.fill(); });
+  // isprekidani rub
+  x.setLineDash([18, 12]); x.lineWidth = 4; x.strokeStyle = "#6b3f8f";
+  roundRect(x, M + 34, M + 94, W - 2 * M - 68, H - 2 * M - 188, 26); x.stroke(); x.setLineDash([]);
+  // vrh: granny square ukras
+  const gx = W / 2, gy = M + 60;
+  [[90, "#2f5d46"], [62, "#c9a8ea"], [34, "#f7f0e3"]].forEach(([s, col]) => { roundRect(x, gx - s, gy - s, s * 2, s * 2, s * .3); x.fillStyle = col; x.fill(); });
+  x.fillStyle = "#6b3f8f"; x.font = '600 40px "Fraunces", Georgia, serif'; x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillText(String(k.d), gx, gy + 2);
+  // tekst
+  x.textBaseline = "alphabetic";
+  const L = M + 90, maxW = W - 2 * L;
+  let y = 340;
+  x.fillStyle = "#6b3f8f"; x.font = '700 28px "Figtree", system-ui, sans-serif';
+  if ("letterSpacing" in x) x.letterSpacing = "6px";
+  x.fillText(`KUPON  ·  ${k.d}. PROSINCA ${YEAR}`, W / 2, y);
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  y += 100;
+  x.fillStyle = "#23202a"; x.font = '600 76px "Fraunces", Georgia, serif';
+  for (const l of wrap(x, k.t, maxW)) { x.fillText(l, W / 2, y); y += 88; }
+  y += 30;
+  x.fillStyle = "#5d5668"; x.font = '500 38px "Figtree", system-ui, sans-serif';
+  for (const l of wrap(x, k.x, maxW)) { x.fillText(l, W / 2, y); y += 54; }
+  // podnožje
+  const fy = H - M - 250;
+  x.strokeStyle = "rgba(107,63,143,.45)"; x.lineWidth = 2; x.setLineDash([10, 8]);
+  x.beginPath(); x.moveTo(L, fy); x.lineTo(W - L, fy); x.stroke(); x.setLineDash([]);
+  x.fillStyle = "#6b3f8f"; x.font = '700 50px "Caveat", cursive';
+  x.textAlign = "left"; x.fillText(`Za: ${TO}`, L, fy + 70);
+  x.textAlign = "right"; x.fillText(`Od: ${FROM} ♥`, W - L, fy + 70);
+  x.textAlign = "center"; x.fillStyle = "#5d5668"; x.font = '500 30px "Figtree", system-ui, sans-serif';
+  x.fillText("Vrijedi zauvijek · iskoristi kad god hoćeš", W / 2, fy + 140);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+
+async function saveKupon(k, btn) {
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "Pripremam…";
+  try {
+    const blob = await drawKupon(k);
+    const name = `kupon-${k.d}-${k.t.toLowerCase().replace(/[^a-z0-9čćšžđ]+/g, "-").replace(/^-|-$/g, "")}.png`;
+    const file = new File([blob], name, { type: "image/png" });
+    const url = URL.createObjectURL(blob);
+    // pokaži sliku (dugi pritisak → Spremi sliku radi uvijek)
+    const kup = btn.closest(".kupon");
+    let shot = kup.querySelector(".shot");
+    if (!shot) { shot = document.createElement("div"); shot.className = "shot"; kup.appendChild(shot); }
+    shot.innerHTML = `<img src="${url}" alt="Kupon: ${esc(k.t)}"><small>Ako se nije spremilo samo: drži prst na slici i odaberi „Spremi sliku”.</small>`;
+    // mobitel: izbornik za dijeljenje (Spremi u galeriju); računalo: preuzimanje
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: `Kupon: ${k.t}` }); }
+      catch (e) { if (e.name !== "AbortError") throw e; }
+    } else {
+      const a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    btn.textContent = "✓ Spremljeno";
+  } catch {
+    btn.textContent = old;
+    toast("Nije uspjelo, ali možeš spremiti sliku ispod kupona.");
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { if (btn.isConnected) btn.textContent = old; }, 2500);
+  }
+}
+
+buildGrid();
+
+/* ============ Snijeg ============ */
+(function snow() {
+  if (reduceMotion) return;
+  const c = document.getElementById("snow"), x = c.getContext("2d");
+  let w, h;
+  function size() {
+    const r = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight; c.width = w * r; c.height = h * r;
+    c.style.width = w + "px"; c.style.height = h + "px"; x.setTransform(r, 0, 0, r, 0, 0);
+  }
+  size(); addEventListener("resize", size);
+  const flakes = Array.from({ length: Math.round(Math.min(80, Math.max(35, w / 12))) }, () => ({
+    x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + .6,
+    s: Math.random() * .5 + .25, d: Math.random() * Math.PI * 2,
+  }));
+  (function tick() {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = "rgba(247,240,227,.7)";
+    for (const f of flakes) {
+      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .3;
+      if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+      if (f.x > w + 4) f.x = -4; else if (f.x < -4) f.x = w + 4;
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI * 2); x.fill();
+    }
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>
