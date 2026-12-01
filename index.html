@@ -81,15 +81,23 @@ h1 em { color: var(--sage); }
 }
 .cell:focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; }
 
-/* Ono što je iza vrata */
+/* Iza vrata: mala soba s lampicama i zamotanim poklonom na polici */
 .inside {
-  position: absolute; inset: 0; border-radius: 12%;
-  background: radial-gradient(circle at 55% 45%, #fff4d1 0%, var(--gold) 42%, #a85f2a 100%);
-  box-shadow: inset 0 4px 16px rgba(0,0,0,.5);
-  display: grid; place-items: center; align-content: center; gap: 2px;
+  position: absolute; inset: 0; border-radius: 12%; overflow: hidden;
+  background:
+    radial-gradient(circle at 14% 23%, #ff6b7a 0 3.2%, transparent 3.8%),
+    radial-gradient(circle at 32% 27%, #ffe08a 0 3.2%, transparent 3.8%),
+    radial-gradient(circle at 50% 24%, #7fd1a0 0 3.2%, transparent 3.8%),
+    radial-gradient(circle at 68% 27%, #9cc8ff 0 3.2%, transparent 3.8%),
+    radial-gradient(circle at 86% 23%, #ff6b7a 0 3.2%, transparent 3.8%),
+    radial-gradient(ellipse at 50% 62%, rgba(255,226,196,.2), transparent 65%),
+    linear-gradient(transparent 80%, #5a3a2c 80% 84%, #3a241c 84%),
+    #2a2140;
+  box-shadow: inset 0 4px 16px rgba(0,0,0,.55);
 }
-.inside .ico { font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1; }
-.inside .n { font-family: var(--display); font-weight: 600; font-size: .85rem; color: #5a3212; }
+.inside .gift { position: absolute; left: 50%; bottom: 18%; width: 38%; transform: translateX(-50%); }
+.inside .gift svg { display: block; width: 100%; height: auto; }
+.inside .n { position: absolute; left: 9%; bottom: 3%; font-family: var(--hand); font-weight: 700; font-size: 1.05rem; color: #f7f0e3; opacity: .75; }
 
 /* Dvokrilna vrata (kao u saloonu) s adventskim vijencem preko sredine */
 .leaf {
@@ -129,7 +137,7 @@ h1 em { color: var(--sage); }
 .wr .num {
   position: relative; z-index: 2; display: grid; justify-items: center;
   font-family: var(--display); font-weight: 600; font-size: clamp(1.15rem, 5.2vw, 1.75rem);
-  color: var(--nc); font-variant-numeric: tabular-nums; line-height: 1;
+  color: var(--nc); font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 1px 3px rgba(0,0,0,.35);
 }
 .wr .tag { font-family: var(--body); font-size: .52rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
 
@@ -166,10 +174,14 @@ h1 em { color: var(--sage); }
   box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(242,196,107,.65);
 }
 .cell.open { z-index: 2; }
-.cell.open .leaf { transition: none; box-shadow: none; }
-.cell.open .leaf.l { transform: rotateY(-80deg); }
-.cell.open .leaf.r { transform: rotateY(80deg); }
+/* otvorena vrata ostaju odškrinuta, pa se vidi da su već otvarana */
+.cell.open .leaf { transition: transform .7s cubic-bezier(.3,1.5,.5,1); }
+.cell.open .leaf.l { transform: rotateY(-30deg); }
+.cell.open .leaf.r { transform: rotateY(30deg); }
 .cell.open .bow { transform: translate(-50%, 40%) scale(0) rotate(40deg); opacity: 0; }
+.cell.active .leaf { transition: transform .55s cubic-bezier(.3,1.4,.5,1); box-shadow: none; }
+.cell.active .leaf.l { transform: rotateY(-80deg); }
+.cell.active .leaf.r { transform: rotateY(80deg); }
 .cell.swing .leaf.l { animation: swingL 1.15s ease-in-out; }
 .cell.swing .leaf.r { animation: swingR 1.15s ease-in-out; }
 .cell.shake { animation: shake .4s ease; }
@@ -346,10 +358,10 @@ const DAYS = [
     { p: "A sad prvi poklon:" },
     { kupon: ["Neograničeni zagrljaji", "Vrijedi cijeli prosinac (i siječanj, i ostatak života). Bez ograničenja i bez čekanja u redu."] },
   ]},
-  { icon: "🦞", title: "Ti si moj jastog", blocks: [
-    { p: "Phoebe kaže da se jastozi kad se zaljube drže zajedno cijeli život i hodaju po dnu mora držeći se za kliješta." },
-    { hand: "Ti si moj jastog, ljubavi." },
-    { kupon: ["Friends maraton", "Jedna vikend večer: deka, grickalice i epizode dok ne zaspemo. Ne smijem pitati „koliko još epizoda”."] },
+  { icon: "🧤", title: "Hladno ti je?", blocks: [
+    { p: "Zima je stigla, a hladne ruke nisu zabavne. Zato danas dobivaš rukavice koje ne treba prati ni tražiti po torbi." },
+    { kupon: ["Moje ruke su tvoje rukavice", "Kad god ti je hladno, ruke ti idu u moje džepove ili u moje ruke. Vrijedi cijelu zimu, bez ograničenja."] },
+    { hand: "Uključen je i besplatan topli zagrljaj." },
   ]},
   { icon: "💆‍♀️", title: "Za umorna leđa", blocks: [
     { kupon: ["Masaža od 30 minuta", "Leđa, ramena ili stopala, ti biraš. Mjerimo na mobitelu, bez varanja."] },
@@ -514,6 +526,9 @@ if (PREVIEW) document.getElementById("previewFlag").hidden = false;
 /* ============ Mreža vrata ============ */
 const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 const BOW_SVG = `<span class="bow"><svg viewBox="0 0 40 32" fill="currentColor" aria-hidden="true"><path d="M20 13C13 1 2 3 3 11c1 8 10 7 17 2Z"/><path d="M20 13C27 1 38 3 37 11c-1 8-10 7-17 2Z"/><path d="M18 14l-7 17 4-1 2 1 3-16Zm4 0l7 17-4-1-2 1-3-16Z"/><circle cx="20" cy="13.5" r="4"/><path d="M9 7c3 0 6 2 9 5" stroke="rgba(255,255,255,.35)" stroke-width="1.5" fill="none"/></svg></span>`;
+// zamotani poklon iza vrata: [papir, vrpca]
+const GIFTS = [["#e23d55", "#fff4e0"], ["#c9a8ea", "#2f6b4a"], ["#7fd1a0", "#e23d55"], ["#9cc8ff", "#fff4e0"], ["#f2e6d0", "#e23d55"], ["#e0668c", "#fff4e0"]];
+const giftSvg = (g, rb) => `<svg viewBox="0 0 40 38" aria-hidden="true"><rect x="7" y="17" width="26" height="19" rx="1.5" fill="${g}"/><rect x="7" y="18" width="26" height="3" fill="rgba(0,0,0,.15)"/><rect x="5" y="12" width="30" height="7" rx="1.5" fill="${g}"/><rect x="17.5" y="12" width="5" height="24" fill="${rb}"/><path d="M20 12C15 3 8 5 10 10c1 3 6 3 10 2Z" fill="${rb}"/><path d="M20 12C25 3 32 5 30 10c-1 3-6 3-10 2Z" fill="${rb}"/></svg>`;
 const grid = document.getElementById("grid");
 const cells = {};
 
@@ -533,7 +548,7 @@ function buildGrid() {
     if (opened.has(d)) b.classList.add("open");
     const wr = `<span class="wr"><span class="num">${d}${d === t ? `<span class="tag">danas</span>` : ""}</span></span>`;
     b.innerHTML = `
-      <span class="inside" aria-hidden="true"><span class="ico">${DAYS[d - 1].icon}</span><span class="n">${d}.</span></span>
+      <span class="inside" aria-hidden="true"><span class="gift">${giftSvg(...GIFTS[(d * 7) % GIFTS.length])}</span><span class="n">${d}.</span></span>
       <span class="leaf l" aria-hidden="true">${wr}</span>
       <span class="leaf r" aria-hidden="true">${wr}</span>
       ${BOW_SVG}${LOCK_SVG}
@@ -583,8 +598,8 @@ function tone(f, t, peak, len) {
   o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.05);
 }
 // glazbena kutija: čisti ton + tihi viši alikvoti
-function musicBox(f, t) {
-  tone(f, t, .2, 1.1); tone(f * 2, t, .05, .5); tone(f * 4.2, t, .018, .2);
+function musicBox(f, t, len = 1.1) {
+  tone(f, t, .2, len); tone(f * 2, t, .05, len * .45); tone(f * 4.2, t, .018, .2);
 }
 // praporci (sleigh bells): kratki šum kroz visoki filtar + metalni zvonki tonovi
 let noiseBuf;
@@ -607,41 +622,85 @@ function sleigh(t, amp = 1) {
     tone(5200 + Math.random() * 1200, tt, 0.015 * amp, 0.1);
   }
 }
-const E6 = 1318.5, G6 = 1568, C6 = 1046.5, D6 = 1174.7;
-// "Jingle bells, jingle bells, jingle all the way" (Pierpont, 1857): [nota, trajanje u četvrtinkama]
-const JINGLE = [[E6,1],[E6,1],[E6,2],[E6,1],[E6,1],[E6,2],[E6,1],[G6,1],[C6,1.5],[D6,.5],[E6,2]];
-function chime(kind = "full") {
+/* Svaki dan druga melodija. Sve su stare božićne pjesme i klasika, slobodne za korištenje.
+   [naziv, j = veselo (s praporcima) / g = nježno, trajanje četvrtinke u s, "nota trajanje, ..."] */
+const TUNES = [
+  ["Jingle Bells", "j", .17, "E4 1,E4 1,E4 2,E4 1,E4 1,E4 2,E4 1,G4 1,C4 1.5,D4 .5,E4 3"],
+  ["Jingle Bells (Dashing Through the Snow)", "j", .17, "D4 1,B4 1,A4 1,G4 1,D4 3,D4 .5,D4 .5,B4 1,A4 1,G4 1,E4 3"],
+  ["Deck the Halls", "j", .2, "G4 1.5,F4 .5,E4 1,D4 1,C4 1,D4 1,E4 1,C4 1,D4 .5,E4 .5,F4 .5,D4 .5,E4 1.5,D4 .5,C4 1,B3 1,C4 2"],
+  ["We Wish You a Merry Christmas", "j", .17, "D4 1,G4 1,G4 .5,A4 .5,G4 .5,F#4 .5,E4 1,E4 1,E4 1,A4 1,A4 .5,B4 .5,A4 .5,G4 .5,F#4 1,D4 1,D4 1,B4 1,B4 .5,C5 .5,B4 .5,A4 .5,G4 1,E4 1,D4 .5,D4 .5,E4 1,A4 1,F#4 1,G4 2"],
+  ["O jelko (O Tannenbaum)", "g", .26, "G3 1,C4 .75,C4 .25,C4 1.5,D4 .5,E4 .75,E4 .25,E4 1.5,E4 .5,D4 .5,E4 .5,F4 1,B3 1,D4 1,C4 2"],
+  ["Jolly Old Saint Nicholas", "j", .2, "E4 1,E4 1,E4 1,E4 1,D4 1,D4 1,D4 2,C4 1,C4 1,C4 1,C4 1,E4 3"],
+  ["Away in a Manger", "g", .25, "C5 1,C5 1.5,Bb4 .5,A4 1,A4 1.5,G4 .5,F4 1,F4 1.5,E4 .5,D4 1,C4 2"],
+  ["Joy to the World", "j", .22, "C5 1,B4 .75,A4 .25,G4 1.5,F4 .5,E4 1,D4 1,C4 2"],
+  ["Angels We Have Heard on High", "j", .2, "A4 1,A4 1,A4 1,C5 1,C5 1.5,Bb4 .5,A4 2,A4 1,G4 1,A4 1,C5 1,A4 1.5,G4 .5,F4 2"],
+  ["Good King Wenceslas", "j", .2, "G4 1,G4 1,G4 1,A4 1,G4 1,G4 1,D4 2,E4 1,D4 1,E4 1,F#4 1,G4 2,G4 2"],
+  ["God Rest Ye Merry, Gentlemen", "j", .18, "E4 1,E4 1,B4 1,B4 1,A4 1,G4 1,F#4 1,E4 1,D4 1,E4 1,F#4 1,G4 1,A4 1,B4 3"],
+  ["The First Noel", "g", .25, "F#4 .5,E4 .5,D4 1.5,E4 .5,F#4 .5,G4 .5,A4 2,B4 .5,C#5 .5,D5 1,C#5 1,B4 1,A4 2"],
+  ["Carol of the Bells", "g", .2, "Bb4 1,A4 .5,Bb4 .5,G4 1,Bb4 1,A4 .5,Bb4 .5,G4 1,Bb4 1,A4 .5,Bb4 .5,G4 1,Bb4 1,A4 .5,Bb4 .5,G4 1,D5 1,C5 .5,D5 .5,Bb4 1,D5 1,C5 .5,D5 .5,Bb4 1"],
+  ["The Twelve Days of Christmas", "j", .22, "D4 .5,D4 .5,D4 1,G4 .5,G4 .5,G4 1,F#4 .5,G4 .5,A4 .5,B4 .5,C5 .5,A4 .5,B4 1.5,C5 .5,D5 1,E5 .5,C5 .5,B4 .5,G4 .5,A4 1,G4 2"],
+  ["Hark! The Herald Angels Sing", "j", .19, "D4 1,G4 1,G4 1.5,F#4 .5,G4 1,B4 1,B4 1,A4 1,D5 1,D5 1,D5 1.5,C5 .5,B4 1,A4 1,B4 2"],
+  ["We Three Kings", "g", .17, "B4 2,A4 1,G4 2,E4 1,F#4 1,G4 1,F#4 1,E4 3"],
+  ["O Come, All Ye Faithful", "j", .2, "G4 1,G4 2,D4 1,G4 1,A4 2,D4 2,B4 1,A4 1,B4 1,C5 1,B4 2,A4 1,G4 2"],
+  ["Ding Dong Merrily on High", "j", .3, "D5 .75,C5 .25,B4 .5,C5 .5,D5 .5,B4 .5,C5 .75,B4 .25,A4 .5,B4 .5,C5 .5,A4 .5,B4 .75,A4 .25,G4 .5,A4 .5,B4 .5,G4 .5,A4 2"],
+  ["What Child Is This (Greensleeves)", "g", .2, "A4 1,C5 2,D5 1,E5 1.5,F5 .5,E5 1,D5 2,B4 1,G4 1.5,A4 .5,B4 1,C5 2,A4 1,A4 1.5,G#4 .5,A4 1,B4 2,G#4 1,E4 2"],
+  ["O Come, O Come, Emmanuel", "g", .25, "E4 1,G4 1,B4 1,B4 1,B4 1,A4 1,C5 1,B4 1,A4 1,G4 3"],
+  ["Brahmsova uspavanka", "g", .25, "E4 .5,E4 .5,G4 2,E4 .5,E4 .5,G4 2,E4 .5,G4 .5,C5 1,B4 1.5,A4 .5,A4 1,G4 2"],
+  ["Pachelbelov kanon", "g", .4, "F#4 1,E4 1,D4 1,C#4 1,B3 1,A3 1,B3 1,C#4 2"],
+  ["Jingle Bells (Oh, What Fun)", "j", .17, "F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,E4 1,D4 1,D4 1,E4 1,D4 2,G4 2"],
+  ["Tiha noć", "g", .2, "G4 1.5,A4 .5,G4 1,E4 3,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,B4 3,C5 2,C5 1,G4 3"],
+];
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function noteFreq(n) {
+  const m = n.match(/^([A-G])([#b]?)(\d)$/);
+  const midi = 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12; // +1 oktava, zvuk glazbene kutije
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+function playTune(d) {
+  if (!soundOn) return;
+  try {
+    if (!audio()) return;
+    const [, mood, q, str] = TUNES[d - 1];
+    const start = actx.currentTime + 0.05;
+    let t = start;
+    for (const tok of str.split(",")) {
+      const [n, beats] = tok.trim().split(" ");
+      musicBox(noteFreq(n), t, mood === "g" ? 1.6 : 1.1);
+      t += parseFloat(beats) * q;
+    }
+    if (mood === "j") { let i = 0; for (let x = start; x < t - q; x += q) sleigh(x, i++ % 2 ? .55 : 1); }
+    else sleigh(start, .5);
+  } catch {}
+}
+function chime() {   // kratko zveckanje za gumb zvuka
   if (!soundOn) return;
   try {
     if (!audio()) return;
     const now = actx.currentTime + 0.03;
-    if (kind === "full") {
-      const q = 0.17;
-      let t = now;
-      for (const [f, beats] of JINGLE) { musicBox(f, t); t += beats * q; }
-      for (let i = 0; i < 12; i++) sleigh(now + i * q, i % 2 ? .6 : 1);
-    } else {
-      for (let i = 0; i < 4; i++) sleigh(now + i * 0.11, i % 2 ? .6 : 1);
-      musicBox(E6, now + 0.05); musicBox(G6, now + 0.2);
-    }
+    for (let i = 0; i < 4; i++) sleigh(now + i * 0.11, i % 2 ? .6 : 1);
   } catch {}
 }
 
-let busy = false;
+let busy = false, activeCell = null;
 function onCell(d, b) {
   if (busy) return;
-  if (isUnlocked(d)) chime(b.classList.contains("open") ? "short" : "full");
+  if (isUnlocked(d)) playTune(d);
   if (!isUnlocked(d)) {
     b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
     const n = daysUntil(d);
     toast(`Strpljenja, ${pickOne(NICKS.slice(2))}! Ova se otvaraju za ${n} ${danaWord(n)}.`);
     return;
   }
-  if (b.classList.contains("open")) { openDay(d); return; }
-  // animacija otvaranja vrata, pa tek onda kartica
   busy = true;
+  activeCell = b;
+  if (b.classList.contains("open")) {          // već otvarana: odškrinuta vrata se rastvore
+    b.classList.add("active");
+    setTimeout(() => { busy = false; openDay(d); }, reduceMotion ? 0 : 600);
+    return;
+  }
+  // prvi put: vrata se zanjišu kao u saloonu, pa tek onda kartica
   b.classList.remove("today");
-  b.classList.add("open", "swing");
+  b.classList.add("open", "active", "swing");
   b.addEventListener("animationend", () => b.classList.remove("swing"), { once: true });
   opened.add(d); store.set("advent-opened", [...opened]);
   b.setAttribute("aria-label", cellLabel(d));
@@ -675,6 +734,7 @@ function openDay(d) {
     if (b.quiz) html += `<div class="quiz" id="quiz"></div>`;
     if (b.cards) html += `<div class="picks" id="picks"></div><div class="result" id="picksResult"></div>`;
   }
+  html += `<p class="note">♪ Danas svira: ${esc(TUNES[d - 1][0])}</p>`;
   card.innerHTML = html;
   card.scrollTop = 0;
   document.getElementById("closeBtn").addEventListener("click", () => dlg.close());
@@ -683,6 +743,8 @@ function openDay(d) {
   if (!dlg.open) dlg.showModal();
 }
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+// kad zatvori karticu, vrata se vrate u odškrinuti položaj
+dlg.addEventListener("close", () => { if (activeCell) { activeCell.classList.remove("active"); activeCell = null; } });
 card.addEventListener("click", e => {
   const b = e.target.closest(".save"); if (!b) return;
   saveKupon(kuponReg[+b.dataset.k], b);
