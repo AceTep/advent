@@ -290,6 +290,27 @@ ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 70
 .conf { position: absolute; top: 10%; width: 8px; height: 12px; border-radius: 2px; z-index: 5; pointer-events: none; animation: conf 1.5s ease-in forwards; }
 @keyframes conf { from { transform: translate(0, 0) rotate(0); opacity: 1 } to { transform: translate(var(--dx), 340px) rotate(540deg); opacity: 0 } }
 
+/* Igra memorije */
+.memory { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mc { aspect-ratio: 3/4; border: 0; padding: 0; background: transparent; perspective: 600px; cursor: pointer; touch-action: manipulation; }
+.mc:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; border-radius: 10px; }
+.mc .in { position: relative; display: block; width: 100%; height: 100%; transition: transform .45s ease; transform-style: preserve-3d; }
+.mc.up .in { transform: rotateY(180deg); }
+.mc .back, .mc .face {
+  position: absolute; inset: 0; border-radius: 10px; display: grid; place-items: center;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.mc .back {
+  background-color: var(--moss); color: var(--cream); font-family: var(--display); font-weight: 600; font-size: 1.5rem;
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 6px, transparent 6px 12px);
+  box-shadow: 0 3px 8px rgba(0,0,0,.18);
+}
+.mc .face { background: #fff; transform: rotateY(180deg); border: 2px solid rgba(107,63,143,.25); }
+.mc .face svg { width: 72%; height: auto; }
+.mc.done .face { background: #eef8f0; border-color: var(--sage); }
+.memstat { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .92rem; color: var(--ink-soft); }
+@media (prefers-reduced-motion: reduce) { .mc .in { transition: none; } }
+
 /* Kviz */
 .quiz { display: grid; gap: 16px; }
 .q { display: grid; gap: 8px; }
@@ -447,8 +468,9 @@ const DAYS = [
   { icon: "👑", title: "Dan po tvom", blocks: [
     { kupon: ["Ti odlučuješ sve", "Jedan cijeli dan ti biraš gdje idemo, što jedemo i što gledamo. Ja samo kimam i smiješim se. (U granicama studentskog budžeta.)"] },
   ]},
-  { icon: "🛋️", title: "PIVOT!", blocks: [
-    { kupon: ["Pomoć bez kukanja", "Za jedno premještanje namještaja, pospremanje ormara ili nošenje teških stvari. Obećajem da neću vikati „PIVOT!”. Možda samo jednom."] },
+  { icon: "🧠", title: "Nađi parove", blocks: [
+    { p: "Srijeda je, pa malo treniraj pamćenje. Okreći kartice i nađi svih šest parova. Kad uspiješ, čeka te nagrada." },
+    { memory: ["Shopping bez kukanja", "Idem s tobom u kupovinu, nosim vrećice, čekam ispred kabine i kažem „lijepo ti stoji” bez kolutanja očima."] },
   ]},
   { icon: "📞", title: "Pitanja za večeras", blocks: [
     { p: "Večeras te zovem, a ovo su pitanja na koja oboje moramo odgovoriti. Nema preskakanja!" },
@@ -754,6 +776,7 @@ function openDay(d) {
     if (b.list) html += `<ul class="list">${b.list.items.map(l => `<li data-m="${esc(b.list.m)}">${esc(l)}</li>`).join("")}</ul>`;
     if (b.quiz) html += `<div class="quiz" id="quiz"></div>`;
     if (b.cards) html += `<div class="picks" id="picks"></div><div class="result" id="picksResult"></div>`;
+    if (b.memory) html += `<div class="memory" id="memory"></div><div class="memstat" id="memStat"></div><div id="memPrize" hidden>${kuponHtml(b.memory, d)}</div>`;
   }
   const sc = day.blocks.find(b => b.scratch);
   if (sc) html += `<div class="scratch" id="scratch">
@@ -768,6 +791,7 @@ function openDay(d) {
   const cb = day.blocks.find(b => b.cards); if (cb) renderCards(cb.cards, d);
   if (!dlg.open) dlg.showModal();
   if (sc) requestAnimationFrame(() => initScratch(d));
+  if (day.blocks.some(b => b.memory)) initMemory(d);
 }
 
 /* Srećka: srebrni sloj koji se struže prstom */
@@ -814,6 +838,58 @@ function initScratch(d) {
   cv.addEventListener("pointerup", () => { down = false; last = null; check(); });
   cv.addEventListener("pointercancel", () => { down = false; last = null; });
 }
+/* Igra memorije: 6 parova božićnih sličica */
+const MEM_ICONS = [
+  `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 8 20h6L7 30h26l-7-10h6Z" fill="#2f7a4c"/><rect x="17" y="30" width="6" height="6" fill="#7a4a2c"/><circle cx="20" cy="5" r="3" fill="#f2c46b"/><circle cx="15" cy="24" r="1.8" fill="#e23d55"/><circle cx="24" cy="17" r="1.8" fill="#9cc8ff"/><circle cx="25" cy="26" r="1.8" fill="#f2c46b"/></svg>`,
+  `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l4.7 10 10.8 1.2-8 7.4 2.3 10.7L20 27.8 10.2 33.3l2.3-10.7-8-7.4L15.3 14Z" fill="#f2c46b" stroke="#c9962f" stroke-width="1.2"/></svg>`,
+  `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="17" y="5" width="6" height="5" rx="1" fill="#c9a8ea"/><circle cx="20" cy="23" r="13" fill="#6b3f8f"/><path d="M8 21c8 4 16 4 24 0" stroke="#f2c46b" stroke-width="2.5" fill="none"/><circle cx="15" cy="18" r="2.5" fill="rgba(255,255,255,.5)"/></svg>`,
+  `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#5b8fd6" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M20 4v32M6 12l28 16M6 28l28-16M16 6l4 4 4-4M16 34l4-4 4 4"/></svg>`,
+  `<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M24 36V14a6 6 0 0 0-12 0" stroke="#d9cfd4" stroke-width="8"/><path d="M24 36V14a6 6 0 0 0-12 0" stroke="#fff" stroke-width="6"/><path d="M24 36V14a6 6 0 0 0-12 0" stroke="#e23d55" stroke-width="6" stroke-dasharray="4 4"/></svg>`,
+  giftSvg("#e23d55", "#fff4e0"),
+];
+function ding(f, len = .5) { if (!soundOn) return; try { if (audio()) musicBox(f, actx.currentTime + 0.01, len); } catch {} }
+function initMemory(d) {
+  const box = document.getElementById("memory"), stat = document.getElementById("memStat"), prize = document.getElementById("memPrize");
+  const key = "advent-memory-done";
+  let deck, first, lock, moves, found;
+  function start() {
+    deck = [0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5];
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    first = null; lock = false; moves = 0; found = 0;
+    box.innerHTML = deck.map((v, i) => `<button class="mc" data-i="${i}" aria-label="Kartica ${i + 1}"><span class="in"><span class="back">?</span><span class="face">${MEM_ICONS[v]}</span></span></button>`).join("");
+    paint();
+  }
+  function paint(msg) {
+    const again = store.get(key, false) ? `<button class="btn" id="memAgain" type="button">Igraj opet</button>` : "";
+    stat.innerHTML = `<span>${msg || `Potezi: ${moves} · Parovi: ${found}/6`}</span>${again}`;
+    const a = document.getElementById("memAgain"); if (a) a.addEventListener("click", start);
+  }
+  box.addEventListener("click", e => {
+    const c = e.target.closest(".mc");
+    if (!c || lock || c.classList.contains("up")) return;
+    c.classList.add("up"); ding(1318.5, .35);
+    if (!first) { first = c; return; }
+    moves++;
+    const a = first; first = null;
+    if (deck[a.dataset.i] === deck[c.dataset.i]) {
+      a.classList.add("done"); c.classList.add("done"); found++;
+      setTimeout(() => ding(1568, .7), 120);
+      if (found === 6) {
+        const firstWin = !store.get(key, false);
+        store.set(key, true);
+        paint(`Bravo! Sve parove si našla u ${moves} poteza. 🎉`);
+        prize.hidden = false; playTune(d); confetti(box);
+        if (firstWin) setTimeout(() => prize.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" }), 500);
+      } else paint();
+    } else {
+      lock = true; paint();
+      setTimeout(() => { a.classList.remove("up"); c.classList.remove("up"); lock = false; }, 850);
+    }
+  });
+  start();
+  if (store.get(key, false)) { prize.hidden = false; paint("Ovu igru si već riješila, a nagrada je tvoja. 🎉"); }
+}
+
 function confetti(box) {
   if (reduceMotion || !box) return;
   const cols = ["#e23d55", "#7fd1a0", "#c9a8ea", "#ffe08a", "#9cc8ff"];
