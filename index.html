@@ -469,8 +469,8 @@ const DAYS = [
     { kupon: ["Ti odlučuješ sve", "Jedan cijeli dan ti biraš gdje idemo, što jedemo i što gledamo. Ja samo kimam i smiješim se. (U granicama studentskog budžeta.)"] },
   ]},
   { icon: "🧠", title: "Nađi parove", blocks: [
-    { p: "Srijeda je, pa malo treniraj pamćenje. Okreći kartice i nađi svih šest parova. Kad uspiješ, čeka te nagrada." },
-    { memory: ["Shopping bez kukanja", "Idem s tobom u kupovinu, nosim vrećice, čekam ispred kabine i kažem „lijepo ti stoji” bez kolutanja očima."] },
+    { p: "Srijeda je, pa malo treniraj pamćenje. Okreći kartice i nađi svih šest parova." },
+    { memory: true },
   ]},
   { icon: "📞", title: "Pitanja za večeras", blocks: [
     { p: "Večeras te zovem, a ovo su pitanja na koja oboje moramo odgovoriti. Nema preskakanja!" },
@@ -776,7 +776,7 @@ function openDay(d) {
     if (b.list) html += `<ul class="list">${b.list.items.map(l => `<li data-m="${esc(b.list.m)}">${esc(l)}</li>`).join("")}</ul>`;
     if (b.quiz) html += `<div class="quiz" id="quiz"></div>`;
     if (b.cards) html += `<div class="picks" id="picks"></div><div class="result" id="picksResult"></div>`;
-    if (b.memory) html += `<div class="memory" id="memory"></div><div class="memstat" id="memStat"></div><div id="memPrize" hidden>${kuponHtml(b.memory, d)}</div>`;
+    if (b.memory) html += `<div class="memory" id="memory"></div><div class="memstat" id="memStat"></div>`;
   }
   const sc = day.blocks.find(b => b.scratch);
   if (sc) html += `<div class="scratch" id="scratch">
@@ -849,7 +849,7 @@ const MEM_ICONS = [
 ];
 function ding(f, len = .5) { if (!soundOn) return; try { if (audio()) musicBox(f, actx.currentTime + 0.01, len); } catch {} }
 function initMemory(d) {
-  const box = document.getElementById("memory"), stat = document.getElementById("memStat"), prize = document.getElementById("memPrize");
+  const box = document.getElementById("memory"), stat = document.getElementById("memStat");
   const key = "advent-memory-done";
   let deck, first, lock, moves, found;
   function start() {
@@ -875,11 +875,9 @@ function initMemory(d) {
       a.classList.add("done"); c.classList.add("done"); found++;
       setTimeout(() => ding(1568, .7), 120);
       if (found === 6) {
-        const firstWin = !store.get(key, false);
         store.set(key, true);
         paint(`Bravo! Sve parove si našla u ${moves} poteza. 🎉`);
-        prize.hidden = false; playTune(d); confetti(box);
-        if (firstWin) setTimeout(() => prize.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" }), 500);
+        playTune(d); confetti(box);
       } else paint();
     } else {
       lock = true; paint();
@@ -887,7 +885,7 @@ function initMemory(d) {
     }
   });
   start();
-  if (store.get(key, false)) { prize.hidden = false; paint("Ovu igru si već riješila, a nagrada je tvoja. 🎉"); }
+  if (store.get(key, false)) paint("Ovu igru si već riješila. 🎉 Probaj opet i pobij svoj rekord.");
 }
 
 function confetti(box) {
