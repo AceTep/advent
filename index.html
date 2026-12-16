@@ -290,6 +290,23 @@ ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 70
 .conf { position: absolute; top: 10%; width: 8px; height: 12px; border-radius: 2px; z-index: 5; pointer-events: none; animation: conf 1.5s ease-in forwards; }
 @keyframes conf { from { transform: translate(0, 0) rotate(0); opacity: 1 } to { transform: translate(var(--dx), 340px) rotate(540deg); opacity: 0 } }
 
+/* Autobusna karta */
+.ticket {
+  background: #fff; border-radius: 16px; overflow: hidden; position: relative;
+  box-shadow: 0 8px 22px rgba(40,30,60,.18); border: 2px solid rgba(47,107,74,.25);
+}
+.ticket::before, .ticket::after { content: ""; position: absolute; top: calc(100% - 46px); width: 22px; height: 22px; border-radius: 50%; background: var(--cream); }
+.ticket::before { left: -11px; } .ticket::after { right: -11px; }
+.tk-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: var(--moss); color: var(--cream); padding: 10px 16px; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.tk-route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 16px 16px 8px; }
+.tk-r { text-align: right; }
+.tk-time { font-family: var(--display); font-weight: 600; font-size: 1.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tk-city { font-weight: 700; color: var(--plum); }
+.tk-bus { width: 100%; max-width: 110px; justify-self: center; color: #2f7a4c; }
+.tk-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 8px 16px 16px; font-size: .9rem; }
+.tk-info span { display: block; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.tk-stub { border-top: 2px dashed rgba(107,63,143,.35); padding: 12px 16px; font-family: var(--hand); font-size: 1.45rem; color: var(--plum); text-align: center; }
+
 /* Igra memorije */
 .memory { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mc { aspect-ratio: 3/4; border: 0; padding: 0; background: transparent; perspective: 600px; cursor: pointer; touch-action: manipulation; }
@@ -472,16 +489,12 @@ const DAYS = [
     { p: "Srijeda je, pa malo treniraj pamćenje. Okreći kartice i nađi svih šest parova." },
     { memory: true },
   ]},
-  { icon: "📞", title: "Pitanja za večeras", blocks: [
-    { p: "Večeras te zovem, a ovo su pitanja na koja oboje moramo odgovoriti. Nema preskakanja!" },
-    { list: { m: "?", items: [
-      "Kad si prvi put pomislila da ti se sviđam?",
-      "Što nam je bilo najsmješnije zajedno?",
-      "Gdje bi najradije otputovala sa mnom?",
-      "Koje bi jelo mogla jesti svaki dan do kraja života?",
-      "Što ćeš sljedeće heklati?",
-      "Koji si lik iz Friendsa, a koji sam ja?",
-    ] } },
+  { icon: "🚌", title: "Sutra dolaziš k meni!", blocks: [
+    { p: "Spakiraj torbu, ljepotice. Sutra putuješ u Rijeku, a ja te čekam na stanici." },
+    { ticket: { from: "Zagreb", to: "Rijeka", date: "Petak, 18. prosinca", dep: "14:05", arr: "16:35",
+      depAt: "Autobusni kolodvor Zagreb · peron 303", arrAt: "Žabica, Rijeka · peron 5–6", seat: "12B", line: "FlixBus 972" } },
+    { p: "Pravu kartu s QR kodom poslao sam ti u poruke. Pokaži ju vozaču na mobitelu." },
+    { hand: "Na peronu 5–6 čeka te netko s velikim zagrljajem. 🤗" },
   ]},
   { icon: "📺", title: "Spoj preko videopoziva", blocks: [
     { p: "Večeras gledamo istu epizodu Friendsa u isto vrijeme, svatko kod sebe, na pozivu. Božićna: 7. sezona, 10. epizoda, ona s armadilom." },
@@ -776,6 +789,14 @@ function openDay(d) {
     if (b.list) html += `<ul class="list">${b.list.items.map(l => `<li data-m="${esc(b.list.m)}">${esc(l)}</li>`).join("")}</ul>`;
     if (b.quiz) html += `<div class="quiz" id="quiz"></div>`;
     if (b.cards) html += `<div class="picks" id="picks"></div><div class="result" id="picksResult"></div>`;
+    if (b.ticket) { const t = b.ticket; html += `<div class="ticket">
+      <div class="tk-top"><span>Karta u jednom smjeru</span><span>${esc(t.line)}</span></div>
+      <div class="tk-route"><div><div class="tk-time">${esc(t.dep)}</div><div class="tk-city">${esc(t.from)}</div></div>
+        <svg class="tk-bus" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h8M38 12h8" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3"/><rect x="12" y="4" width="24" height="15" rx="4" fill="currentColor"/><rect x="15" y="7" width="7" height="5" rx="1" fill="#fff"/><rect x="25" y="7" width="7" height="5" rx="1" fill="#fff"/><circle cx="18" cy="20" r="2.5" fill="#23202a"/><circle cx="30" cy="20" r="2.5" fill="#23202a"/></svg>
+        <div class="tk-r"><div class="tk-time">${esc(t.arr)}</div><div class="tk-city">${esc(t.to)}</div></div></div>
+      <div class="tk-info"><div><span>Datum</span>${esc(t.date)}</div><div><span>Sjedalo</span>${esc(t.seat)}</div>
+        <div><span>Polazak</span>${esc(t.depAt)}</div><div><span>Dolazak</span>${esc(t.arrAt)}</div></div>
+      <div class="tk-stub">Putnica: moja ljubav ♥</div></div>`; }
     if (b.memory) html += `<div class="memory" id="memory"></div><div class="memstat" id="memStat"></div>`;
   }
   const sc = day.blocks.find(b => b.scratch);
