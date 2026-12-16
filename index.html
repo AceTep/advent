@@ -307,6 +307,21 @@ ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 70
 .tk-info span { display: block; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
 .tk-stub { border-top: 2px dashed rgba(107,63,143,.35); padding: 12px 16px; font-family: var(--hand); font-size: 1.45rem; color: var(--plum); text-align: center; }
 
+/* Putni bingo */
+.bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bc {
+  aspect-ratio: 1; border-radius: 12px; border: 2px solid rgba(107,63,143,.3); background: #fff; color: var(--ink);
+  font: inherit; font-size: .82rem; font-weight: 700; line-height: 1.2; padding: 6px; cursor: pointer;
+  display: grid; place-items: center; text-align: center; position: relative; touch-action: manipulation;
+  transition: background .2s, transform .15s;
+}
+.bc:active { transform: scale(.96); }
+.bc:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+.bc.on { background: var(--sage); border-color: var(--moss); color: #10251a; }
+.bc.on::after { content: "✓"; position: absolute; top: 4px; right: 7px; font-size: .9rem; }
+.bc.free { background: var(--lilac); border-color: var(--plum); cursor: default; }
+.bc.win { background: var(--gold); border-color: #b88a2c; }
+
 /* Igra memorije */
 .memory { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mc { aspect-ratio: 3/4; border: 0; padding: 0; background: transparent; perspective: 600px; cursor: pointer; touch-action: manipulation; }
@@ -515,21 +530,13 @@ const DAYS = [
     { p: "Danas nema budilice i nema žurbe. Spavamo dok nam se spava." },
     { kupon: ["Kava u krevet i film pod dekom", "Ja donosim kavu, ti ostaješ pod dekom. Onda biraš božićni film i ne mičemo se dok ne završi."] },
   ]},
-  { icon: "📞", title: "Pitanja za večeras", blocks: [
-    { p: "Vikend je prošao prebrzo, pa te večeras zovem. Ovo su pitanja na koja oboje moramo odgovoriti. Nema preskakanja!" },
-    { list: { m: "?", items: [
-      "Kad si prvi put pomislila da ti se sviđam?",
-      "Što nam je bilo najsmješnije zajedno?",
-      "Gdje bi najradije otputovala sa mnom?",
-      "Koje bi jelo mogla jesti svaki dan do kraja života?",
-      "Što ćeš sljedeće heklati?",
-      "Koji si lik iz Friendsa, a koji sam ja?",
-    ] } },
+  { icon: "🌆", title: "Večeras na Trsat", blocks: [
+    { p: "Kad padne mrak, penjemo se stepenicama na Trsat. Gore je pogled na cijelu Rijeku u lampicama." },
+    { hand: "Tko prvi stigne gore, bira gdje ćemo na topli čaj." },
   ]},
-  { icon: "🎤", title: "Generalna proba", blocks: [
-    { p: "Sutra idemo na Indiru Forzu u Arenu, pa danas moraš zagrijati glas." },
-    { p: "Zadatak: pošalji mi glasovnu poruku u kojoj pjevaš refren svoje najdraže Indirine pjesme. Što glasnije, to bolje." },
-    { hand: "Ja ću ti poslati svoju verziju. Unaprijed se ispričavam. 🙉" },
+  { icon: "🚗", title: "Putni bingo", blocks: [
+    { p: "Danas idemo u Zagreb. Da put brže prođe, igramo bingo. Kad nešto od ovoga ugledamo, označi polje. Složi red, stupac ili dijagonalu!" },
+    { bingo: ["Snijeg u Gorskom kotaru", "Tunel Tuhobić", "Netko u božićnoj kapi", "Bor na krovu auta", "Zajedno smo ♥", "Kava na odmorištu", "Srna ili lisica", "Božićna pjesma", "Prva tabla za Zagreb"] },
   ]},
   { icon: "🎶", title: "Večeras Arena!", blocks: [
     { p: "Dan je D! Večeras smo na koncertu Indire Forze u Areni." },
@@ -815,6 +822,7 @@ function openDay(d) {
       <div class="tk-info"><div><span>Datum</span>${esc(t.date)}</div><div><span>Sjedalo</span>${esc(t.seat)}</div>
         <div><span>Polazak</span>${esc(t.depAt)}</div><div><span>Dolazak</span>${esc(t.arrAt)}</div></div>
       <div class="tk-stub">Putnica: moja ljubav ♥</div></div>`; }
+    if (b.bingo) html += `<div class="bingo" id="bingo"></div><p class="hand" id="bingoMsg" hidden></p>`;
     if (b.memory) html += `<div class="memory" id="memory"></div><div class="memstat" id="memStat"></div>`;
   }
   const sc = day.blocks.find(b => b.scratch);
@@ -831,6 +839,7 @@ function openDay(d) {
   if (!dlg.open) dlg.showModal();
   if (sc) requestAnimationFrame(() => initScratch(d));
   if (day.blocks.some(b => b.memory)) initMemory(d);
+  const bg = day.blocks.find(b => b.bingo); if (bg) initBingo(bg.bingo, d);
 }
 
 /* Srećka: srebrni sloj koji se struže prstom */
@@ -925,6 +934,39 @@ function initMemory(d) {
   });
   start();
   if (store.get(key, false)) paint("Ovu igru si već riješila. 🎉 Probaj opet i pobij svoj rekord.");
+}
+
+/* Putni bingo */
+function initBingo(items, d) {
+  const box = document.getElementById("bingo"), msg = document.getElementById("bingoMsg");
+  const key = "advent-bingo", FREE = 4;
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let on = new Set(store.get(key, [FREE])); on.add(FREE);
+  let celebrated = new Set(store.get(key + "-won", []));
+  box.innerHTML = items.map((t, i) => `<button class="bc${i === FREE ? " free on" : ""}" data-i="${i}" aria-pressed="${on.has(i)}">${esc(t)}</button>`).join("");
+  function paint(fresh) {
+    const wins = LINES.filter(l => l.every(i => on.has(i)));
+    box.querySelectorAll(".bc").forEach(b => {
+      const i = +b.dataset.i;
+      b.classList.toggle("on", on.has(i)); b.setAttribute("aria-pressed", on.has(i));
+      b.classList.toggle("win", wins.some(l => l.includes(i)));
+    });
+    if (on.size === 9) { msg.textContent = "Puna kartica! Ti si prava putnica. 🎉"; msg.hidden = false; }
+    else if (wins.length) { msg.textContent = wins.length > 1 ? `Bingo × ${wins.length}! Možeš li složiti cijelu karticu?` : "Bingo! 🎉 Možeš li složiti cijelu karticu?"; msg.hidden = false; }
+    else msg.hidden = true;
+    const newWin = wins.find(l => !celebrated.has(l.join()));
+    if (fresh && (newWin || on.size === 9 && !celebrated.has("full"))) {
+      wins.forEach(l => celebrated.add(l.join())); if (on.size === 9) celebrated.add("full");
+      store.set(key + "-won", [...celebrated]); playTune(d); confetti(box);
+    }
+  }
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".bc"); if (!b) return;
+    const i = +b.dataset.i; if (i === FREE) return;
+    if (on.has(i)) on.delete(i); else { on.add(i); ding(1568, .4); }
+    store.set(key, [...on]); paint(true);
+  });
+  paint(false);
 }
 
 function confetti(box) {
