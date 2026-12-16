@@ -178,6 +178,29 @@ h1 em { color: var(--sage); }
   box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(242,196,107,.65);
 }
 .cell.open { z-index: 2; }
+/* velika vrata za Božić: cijeli red, vijenac se ravna po visini */
+.cell.big { grid-column: 1 / -1; aspect-ratio: 2.3 / 1; border-radius: 7% / 16%; perspective: 2400px; margin-block: 22px 26px; }
+.cell.big .leaf.l { border-radius: 7% 0 0 7% / 16% 0 0 16%; }
+.cell.big .leaf.r { border-radius: 0 7% 7% 0 / 0 16% 16% 0; }
+.cell.big .inside { border-radius: 7% / 16%; }
+.cell.big .wr { width: auto; height: 86%; }
+.cell.big .leaf.l .wr { left: 100%; transform: translate(-50%, -50%); }
+.cell.big .leaf.r .wr { left: 0; transform: translate(-50%, -50%); }
+.cell.big .wr .num { font-size: clamp(1.8rem, 8vw, 3rem); }
+.cell.big .wr .tag { font-family: var(--hand); font-size: clamp(.95rem, 4vw, 1.4rem); letter-spacing: 0; text-transform: none; font-weight: 700; margin-top: 4px; }
+.cell.big .bow { top: 80%; width: 13%; }
+.cell.big .lock { top: 78%; width: 8%; }
+.cell.big .snow { height: 12%; top: -4%; background-size: 8% 100%, 100% 50%; }
+.cell.big .inside .gift { width: 18%; }
+.cell.big::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 8% / 18%; pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(242,196,107,.55), 0 0 30px rgba(242,196,107,.25);
+}
+.cell.big.open .leaf.l { transform: rotateY(-16deg); }
+.cell.big.open .leaf.r { transform: rotateY(16deg); }
+.cell.big.active .leaf.l { transform: rotateY(-80deg); }
+.cell.big.active .leaf.r { transform: rotateY(80deg); }
+
 /* otvorena vrata ostaju odškrinuta, pa se vidi da su već otvarana */
 .cell.open .leaf { transition: transform .7s cubic-bezier(.3,1.5,.5,1); }
 .cell.open .leaf.l { transform: rotateY(-30deg); }
@@ -551,12 +574,22 @@ const DAYS = [
   { icon: "🎶", title: "Večeras Arena!", blocks: [
     { p: "Dan je D! Večeras smo na koncertu Indire Forze u Areni." },
     { kupon: ["Koncert po tvom", "Pjevaš iz sveg glasa, ja ti držim jaknu i torbu, a na najljepšoj pjesmi te zagrlim i plešemo."] },
-    { p: "Sutra su zadnja vratašca. Ovaj put se isplati čekati. 🎁" },
+    { p: "Sutra je Badnjak. Ovaj put se isplati čekati. 🎁" },
   ]},
   { icon: "🎁", title: "Sretan Badnjak, ljubavi!", blocks: [
     { p: "Prošla su 24 dana. Nadam se da si se svaki dan barem malo nasmijala." },
     { p: "Zadnji poklon nije na ekranu. Čeka te kod mene, pa me pitaj za njega kad se vidimo." },
-    { hand: "Hvala ti što si moja. Volim te najviše na svijetu." },
+    { hand: "P.S. Sutra se otvaraju još jedna vrata. Velika." },
+  ]},
+  { icon: "🎄", title: "Sretan Božić, ljubavi!", blocks: [
+    { letter: [
+      "Draga moja Petra,",
+      "sretan ti Božić! Ovaj prosinac bio je jedan od najljepših koje pamtim, i to zbog tebe.",
+      "Hvala ti što si tako strpljivo otvarala jedan dan po jedan. Hvala ti što se smiješ mojim glupostima i što si uz mene i kad smo daleko.",
+      "Ne trebaju mi nikakvi pokloni ispod bora. Ti si mi najljepši poklon.",
+      "Volim te najviše na svijetu.",
+      "Always, tvoj Mateo ♥",
+    ] },
   ]},
 ];
 
@@ -591,7 +624,7 @@ const isUnlocked = d => PREVIEW || new Date() >= dateOf(d);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function todayNum() {
   const n = new Date();
-  return n.getFullYear() === YEAR && n.getMonth() === 11 && n.getDate() <= 24 ? n.getDate() : 0;
+  return n.getFullYear() === YEAR && n.getMonth() === 11 && n.getDate() <= 25 ? n.getDate() : 0;
 }
 function daysUntil(d) {
   const n = new Date(); const t = new Date(n.getFullYear(), n.getMonth(), n.getDate());
@@ -608,7 +641,8 @@ if (PREVIEW) document.getElementById("previewFlag").hidden = false;
 (function count() {
   const el = document.getElementById("count");
   const t = todayNum(), left = daysUntil(24);
-  if (t === 24) el.innerHTML = "<b>Badnjak je!</b> Otvori zadnja vratašca.";
+  if (t === 25) el.innerHTML = "<b>Sretan Božić!</b> Otvori velika vrata.";
+  else if (t === 24) el.innerHTML = "<b>Badnjak je!</b> Otvori današnja vratašca.";
   else if (left > 0 && left < 24) el.innerHTML = `Danas je <b>${new Date().getDate()}. prosinca</b> · do Badnjaka još <b>${left}</b> ${danaWord(left)}`;
   else if (left >= 24) el.innerHTML = `Kalendar počinje <b>1. prosinca</b>.`;
   else el.innerHTML = `Sva vratašca su otvorena. Sretni blagdani!`;
@@ -628,16 +662,19 @@ function cellLabel(d) {
 }
 function buildGrid() {
   const t = todayNum();
-  for (let d = 1; d <= 24; d++) {
+  for (let d = 1; d <= 25; d++) {
+    // velika vrata pojave se tek na Badnjak (u pregledu uvijek)
+    if (d === 25 && !PREVIEW && new Date() < dateOf(24)) continue;
     const p = PALETTES[(d * 5) % PALETTES.length];
     const b = document.createElement("button");
-    b.className = "cell";
+    b.className = d === 25 ? "cell big" : "cell";
     b.style.setProperty("--c1", p[0]); b.style.setProperty("--wr", p[1]);
     b.style.setProperty("--wr2", p[2]); b.style.setProperty("--nc", p[3]);
     if (!isUnlocked(d)) b.classList.add("locked");
     if (d === t && !opened.has(d)) b.classList.add("today");
     if (opened.has(d)) b.classList.add("open");
-    const wr = `<span class="wr"><span class="num">${d}${d === t ? `<span class="tag">danas</span>` : ""}</span></span>`;
+    const tag = d === 25 ? "Sretan Božić" : d === t ? "danas" : "";
+    const wr = `<span class="wr"><span class="num">${d}${tag ? `<span class="tag">${tag}</span>` : ""}</span></span>`;
     b.innerHTML = `
       <span class="inside" aria-hidden="true"><span class="gift">${giftSvg(...GIFTS[(d * 7) % GIFTS.length])}</span><span class="n">${d}.</span></span>
       <span class="leaf l" aria-hidden="true">${wr}</span>
@@ -740,6 +777,7 @@ const TUNES = [
   ["Pachelbelov kanon", "g", .4, "F#4 1,E4 1,D4 1,C#4 1,B3 1,A3 1,B3 1,C#4 2"],
   ["Jingle Bells (Oh, What Fun)", "j", .17, "F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,E4 1,D4 1,D4 1,E4 1,D4 2,G4 2"],
   ["Tiha noć", "g", .2, "G4 1.5,A4 .5,G4 1,E4 3,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,B4 3,C5 2,C5 1,G4 3"],
+  ["We Wish You a Merry Christmas", "j", .17, "D4 1,G4 1,G4 .5,A4 .5,G4 .5,F#4 .5,E4 1,E4 1,E4 1,A4 1,A4 .5,B4 .5,A4 .5,G4 .5,F#4 1,D4 1,D4 1,B4 1,B4 .5,C5 .5,B4 .5,A4 .5,G4 1,E4 1,D4 .5,D4 .5,E4 1,A4 1,F#4 1,G4 2"],
 ];
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function noteFreq(n) {
