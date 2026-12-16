@@ -308,17 +308,23 @@ ul.list li::before { content: attr(data-m); color: var(--berry); font-weight: 70
 .tk-stub { border-top: 2px dashed rgba(107,63,143,.35); padding: 12px 16px; font-family: var(--hand); font-size: 1.45rem; color: var(--plum); text-align: center; }
 
 /* Putni bingo */
-.bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bingo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.bingo-save { display: grid; gap: 10px; }
+.bingo-save .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.alt { background: var(--moss); }
+.bingo-save .shot { display: grid; gap: 6px; }
+.bingo-save .shot img { width: 100%; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.bingo-save .shot small { color: var(--ink-soft); }
 .bc {
-  aspect-ratio: 1; border-radius: 12px; border: 2px solid rgba(107,63,143,.3); background: #fff; color: var(--ink);
-  font: inherit; font-size: .82rem; font-weight: 700; line-height: 1.2; padding: 6px; cursor: pointer;
+  aspect-ratio: 1; border-radius: 9px; border: 2px solid rgba(107,63,143,.3); background: #fff; color: var(--ink);
+  font: inherit; font-size: clamp(.58rem, 2.5vw, .78rem); font-weight: 700; line-height: 1.15; padding: 3px; cursor: pointer; overflow-wrap: break-word; hyphens: manual;
   display: grid; place-items: center; text-align: center; position: relative; touch-action: manipulation;
   transition: background .2s, transform .15s;
 }
 .bc:active { transform: scale(.96); }
 .bc:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
 .bc.on { background: var(--sage); border-color: var(--moss); color: #10251a; }
-.bc.on::after { content: "✓"; position: absolute; top: 4px; right: 7px; font-size: .9rem; }
+.bc.on::after { content: "✓"; position: absolute; top: 1px; right: 4px; font-size: .7rem; }
 .bc.free { background: var(--lilac); border-color: var(--plum); cursor: default; }
 .bc.win { background: var(--gold); border-color: #b88a2c; }
 
@@ -531,12 +537,16 @@ const DAYS = [
     { kupon: ["Kava u krevet i film pod dekom", "Ja donosim kavu, ti ostaješ pod dekom. Onda biraš božićni film i ne mičemo se dok ne završi."] },
   ]},
   { icon: "🌆", title: "Večeras na Trsat", blocks: [
-    { p: "Kad padne mrak, penjemo se stepenicama na Trsat. Gore je pogled na cijelu Rijeku u lampicama." },
+    { p: "Kad padne mrak, penjemo se ili vozimo na Trsat. Gore je pogled na cijelu Rijeku u lampicama." },
     { hand: "Tko prvi stigne gore, bira gdje ćemo na topli čaj." },
   ]},
   { icon: "🚗", title: "Putni bingo", blocks: [
-    { p: "Danas idemo u Zagreb. Da put brže prođe, igramo bingo. Kad nešto od ovoga ugledamo, označi polje. Složi red, stupac ili dijagonalu!" },
-    { bingo: ["Snijeg u Gorskom kotaru", "Tunel Tuhobić", "Netko u božićnoj kapi", "Bor na krovu auta", "Zajedno smo ♥", "Kava na odmorištu", "Srna ili lisica", "Božićna pjesma", "Prva tabla za Zagreb"] },
+    { p: "Danas idemo u Zagreb. Da put brže prođe, igramo bingo. Kad nešto od ovoga ugledaš, označi polje. Tko prvi složi red, stupac ili dijagonalu, pobijedio je!" },
+    { bingo: ["Snijeg uz cestu", "Tunel Tuhobić", "Naplatna", "Znak s jelenom", "RI tablice",
+      "ZG tablice", "Strane tablice", "Kamion s drvima", "Policija", "Hitna",
+      "Radovi na cesti", "Kava na pauzi", "Zajedno smo ♥", "INA pumpa", "Skije na krovu",
+      "Pas u autu", "Žuti auto", "FlixBus", "Magla", "Crkva na brdu",
+      "Krave ili konji", "Božićna pjesma", "Netko zijeva", "Tabla Karlovac", "Lampice na kući"] },
   ]},
   { icon: "🎶", title: "Večeras Arena!", blocks: [
     { p: "Dan je D! Večeras smo na koncertu Indire Forze u Areni." },
@@ -822,7 +832,10 @@ function openDay(d) {
       <div class="tk-info"><div><span>Datum</span>${esc(t.date)}</div><div><span>Sjedalo</span>${esc(t.seat)}</div>
         <div><span>Polazak</span>${esc(t.depAt)}</div><div><span>Dolazak</span>${esc(t.arrAt)}</div></div>
       <div class="tk-stub">Putnica: moja ljubav ♥</div></div>`; }
-    if (b.bingo) html += `<div class="bingo" id="bingo"></div><p class="hand" id="bingoMsg" hidden></p>`;
+    if (b.bingo) html += `<div class="bingo" id="bingo"></div><p class="hand" id="bingoMsg" hidden></p>
+      <div class="bingo-save"><p class="note">Kartice kao slike, za igru u autu ili za uspomenu. Svaka ima drugi raspored polja.</p>
+      <div class="row"><button class="btn" id="bgMine" type="button">⬇ Moja kartica</button><button class="btn alt" id="bgHis" type="button">⬇ Mateova kartica</button></div>
+      <div class="shot" id="bgShot"></div></div>`;
     if (b.memory) html += `<div class="memory" id="memory"></div><div class="memstat" id="memStat"></div>`;
   }
   const sc = day.blocks.find(b => b.scratch);
@@ -936,37 +949,90 @@ function initMemory(d) {
   if (store.get(key, false)) paint("Ovu igru si već riješila. 🎉 Probaj opet i pobij svoj rekord.");
 }
 
-/* Putni bingo */
+/* Putni bingo 5×5: sredina je besplatno polje */
+const BINGO_FREE = 12;
+const BINGO_LINES = (() => {
+  const L = [];
+  for (let r = 0; r < 5; r++) L.push([0,1,2,3,4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) L.push([0,1,2,3,4].map(r => r * 5 + c));
+  L.push([0,6,12,18,24], [4,8,12,16,20]);
+  return L;
+})();
+function bingoOrder(items, seedKey) {
+  // raspored: sredina ostaje "Zajedno smo", ostalo izmiješano i zapamćeno
+  let ord = store.get(seedKey, null);
+  if (!ord || ord.length !== items.length) {
+    const rest = items.map((_, i) => i).filter(i => i !== BINGO_FREE);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    rest.splice(BINGO_FREE, 0, BINGO_FREE); ord = rest; store.set(seedKey, ord);
+  }
+  return ord;
+}
 function initBingo(items, d) {
   const box = document.getElementById("bingo"), msg = document.getElementById("bingoMsg");
-  const key = "advent-bingo", FREE = 4;
-  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  let on = new Set(store.get(key, [FREE])); on.add(FREE);
+  const key = "advent-bingo5";
+  const ord = bingoOrder(items, key + "-order");
+  let on = new Set(store.get(key, [BINGO_FREE])); on.add(BINGO_FREE);
   let celebrated = new Set(store.get(key + "-won", []));
-  box.innerHTML = items.map((t, i) => `<button class="bc${i === FREE ? " free on" : ""}" data-i="${i}" aria-pressed="${on.has(i)}">${esc(t)}</button>`).join("");
+  box.innerHTML = ord.map((it, pos) => `<button class="bc${pos === BINGO_FREE ? " free on" : ""}" data-i="${pos}" aria-pressed="${on.has(pos)}">${esc(items[it])}</button>`).join("");
   function paint(fresh) {
-    const wins = LINES.filter(l => l.every(i => on.has(i)));
+    const wins = BINGO_LINES.filter(l => l.every(i => on.has(i)));
     box.querySelectorAll(".bc").forEach(b => {
       const i = +b.dataset.i;
       b.classList.toggle("on", on.has(i)); b.setAttribute("aria-pressed", on.has(i));
       b.classList.toggle("win", wins.some(l => l.includes(i)));
     });
-    if (on.size === 9) { msg.textContent = "Puna kartica! Ti si prava putnica. 🎉"; msg.hidden = false; }
+    if (on.size === 25) { msg.textContent = "Puna kartica! Ti si prava putnica. 🎉"; msg.hidden = false; }
     else if (wins.length) { msg.textContent = wins.length > 1 ? `Bingo × ${wins.length}! Možeš li složiti cijelu karticu?` : "Bingo! 🎉 Možeš li složiti cijelu karticu?"; msg.hidden = false; }
     else msg.hidden = true;
     const newWin = wins.find(l => !celebrated.has(l.join()));
-    if (fresh && (newWin || on.size === 9 && !celebrated.has("full"))) {
-      wins.forEach(l => celebrated.add(l.join())); if (on.size === 9) celebrated.add("full");
+    if (fresh && (newWin || on.size === 25 && !celebrated.has("full"))) {
+      wins.forEach(l => celebrated.add(l.join())); if (on.size === 25) celebrated.add("full");
       store.set(key + "-won", [...celebrated]); playTune(d); confetti(box);
     }
   }
   box.addEventListener("click", e => {
     const b = e.target.closest(".bc"); if (!b) return;
-    const i = +b.dataset.i; if (i === FREE) return;
+    const i = +b.dataset.i; if (i === BINGO_FREE) return;
     if (on.has(i)) on.delete(i); else { on.add(i); ding(1568, .4); }
     store.set(key, [...on]); paint(true);
   });
   paint(false);
+  const shot = document.getElementById("bgShot");
+  document.getElementById("bgMine").addEventListener("click", e =>
+    saveImage(() => drawBingo(items, ord, "Petrina kartica"), "putni-bingo-petra.png", "Putni bingo", e.currentTarget, shot));
+  document.getElementById("bgHis").addEventListener("click", e =>
+    saveImage(() => drawBingo(items, bingoOrder(items, key + "-order-his"), "Mateova kartica"), "putni-bingo-mateo.png", "Putni bingo", e.currentTarget, shot));
+}
+async function drawBingo(items, ord, who) {
+  try { await Promise.all([document.fonts.load('600 64px "Fraunces"'), document.fonts.load('700 24px "Figtree"'), document.fonts.load('700 44px "Caveat"')]); } catch {}
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#14261d"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(247,240,227,.22)";
+  for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 4 + 1, 0, 7); x.fill(); }
+  const M = 50; roundRect(x, M, M, W - 2 * M, H - 2 * M, 40); x.fillStyle = "#f7f0e3"; x.fill();
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  x.fillStyle = "#6b3f8f"; x.font = '700 26px "Figtree", system-ui, sans-serif';
+  if ("letterSpacing" in x) x.letterSpacing = "6px";
+  x.fillText(`RIJEKA → ZAGREB  ·  22. PROSINCA ${YEAR}`, W / 2, 140);
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  x.fillStyle = "#23202a"; x.font = '600 84px "Fraunces", Georgia, serif'; x.fillText("Putni bingo", W / 2, 230);
+  x.fillStyle = "#6b3f8f"; x.font = '700 52px "Caveat", cursive'; x.fillText(who, W / 2, 295);
+  const G = 10, gx = 130, gy = 330, cell = (W - 2 * gx - 4 * G) / 5;
+  ord.forEach((it, pos) => {
+    const r = Math.floor(pos / 5), col = pos % 5, cx = gx + col * (cell + G), cy = gy + r * (cell + G);
+    const free = pos === BINGO_FREE;
+    roundRect(x, cx, cy, cell, cell, 18); x.fillStyle = free ? "#c9a8ea" : "#fff"; x.fill();
+    x.lineWidth = 3; x.strokeStyle = free ? "#6b3f8f" : "rgba(107,63,143,.35)"; x.stroke();
+    x.fillStyle = "#23202a"; x.font = '700 25px "Figtree", system-ui, sans-serif';
+    const lines = wrap(x, items[it], cell - 22), lh = 30, top = cy + cell / 2 - (lines.length - 1) * lh / 2 + 9;
+    lines.forEach((l, k) => x.fillText(l, cx + cell / 2, top + k * lh));
+  });
+  x.fillStyle = "#5d5668"; x.font = '500 28px "Figtree", system-ui, sans-serif';
+  x.fillText("Označi što vidiš. Tko prvi složi red, stupac ili dijagonalu, pobjeđuje!", W / 2, H - 120);
+  x.fillStyle = "#6b3f8f"; x.font = '700 40px "Caveat", cursive'; x.fillText("Sretan put, ljubavi ♥", W / 2, H - 72);
+  return new Promise(r => c.toBlob(r, "image/png"));
 }
 
 function confetti(box) {
@@ -1109,22 +1175,18 @@ async function drawKupon(k) {
   return new Promise(r => c.toBlob(r, "image/png"));
 }
 
-async function saveKupon(k, btn) {
+async function saveImage(draw, name, title, btn, holder) {
   btn.disabled = true; const old = btn.textContent; btn.textContent = "Pripremam…";
   try {
-    const blob = await drawKupon(k);
-    const name = `kupon-${k.d}-${k.t.toLowerCase().replace(/[^a-z0-9čćšžđ]+/g, "-").replace(/^-|-$/g, "")}.png`;
+    const blob = await draw();
     const file = new File([blob], name, { type: "image/png" });
     const url = URL.createObjectURL(blob);
     // pokaži sliku (dugi pritisak → Spremi sliku radi uvijek)
-    const kup = btn.closest(".kupon");
-    let shot = kup.querySelector(".shot");
-    if (!shot) { shot = document.createElement("div"); shot.className = "shot"; kup.appendChild(shot); }
-    shot.innerHTML = `<img src="${url}" alt="Kupon: ${esc(k.t)}"><small>Ako se nije spremilo samo: drži prst na slici i odaberi „Spremi sliku”.</small>`;
+    holder.innerHTML = `<img src="${url}" alt="${esc(title)}"><small>Ako se nije spremilo samo: drži prst na slici i odaberi „Spremi sliku”.</small>`;
     // mobitel: izbornik za dijeljenje (Spremi u galeriju); računalo: preuzimanje
     const coarse = matchMedia("(pointer: coarse)").matches;
     if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: `Kupon: ${k.t}` }); }
+      try { await navigator.share({ files: [file], title }); }
       catch (e) { if (e.name !== "AbortError") throw e; }
     } else {
       const a = document.createElement("a"); a.href = url; a.download = name;
@@ -1133,11 +1195,18 @@ async function saveKupon(k, btn) {
     btn.textContent = "✓ Spremljeno";
   } catch {
     btn.textContent = old;
-    toast("Nije uspjelo, ali možeš spremiti sliku ispod kupona.");
+    toast("Nije uspjelo, ali možeš spremiti sliku ispod.");
   } finally {
     btn.disabled = false;
     setTimeout(() => { if (btn.isConnected) btn.textContent = old; }, 2500);
   }
+}
+function saveKupon(k, btn) {
+  const kup = btn.closest(".kupon");
+  let shot = kup.querySelector(".shot");
+  if (!shot) { shot = document.createElement("div"); shot.className = "shot"; kup.appendChild(shot); }
+  const name = `kupon-${k.d}-${k.t.toLowerCase().replace(/[^a-z0-9čćšžđ]+/g, "-").replace(/^-|-$/g, "")}.png`;
+  return saveImage(() => drawKupon(k), name, `Kupon: ${k.t}`, btn, shot);
 }
 
 buildGrid();
